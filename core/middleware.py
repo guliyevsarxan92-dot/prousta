@@ -78,3 +78,85 @@ class SecurityHeadersMiddleware:
                 samesite='Lax',
             )
         return response
+
+
+class GoogleAdsClickMiddleware:
+    """
+    Yalnız Google Ads reklamından (?gclid=, ?gad_source=, ?gbraid=, ?wbraid=, ?utm_source=google)
+    daxil olan ziyarətçilərin IP ünvanını, cihazını və təkrar klik sayını qeydə alır.
+    """
+    AD_PARAMS = ('gclid', 'gad_source', 'gbraid', 'wbraid')
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method == 'GET' and not request.path.startswith(('/static/', '/media/', '/admin/', '/health/')):
+            q = request.GET
+            is_google_ad = any(q.get(p) for p in self.AD_PARAMS) or (
+                q.get('utm_source', '').lower() == 'google' and q.get('utm_medium', '').lower() in ('cpc', 'ppc', 'ads', '')
+            )
+            if is_google_ad:
+                self._record_ad_click(request)
+        return self.get_response(request)
+
+    def _record_ad_click(self, request):
+        try:
+            from django.core.cache import cache
+            from django.utils import timezone
+            from datetime import timedelta
+            from .models import GoogleReklamKlik
+            from .views import _is_bot, _detect_device
+
+            if _is_bot(request):
+                return
+
+            ip = request.META.get('REMOTE_ADDR', '').strip()
+            if not ip:
+                return
+
+            # Eyni səhifə yüklənməsində 3 saniyəlik dublikat qorunması
+            dedup_key = f'gads_click_dedup_{ip}'
+            if cache.get(dedup_key):
+                return
+            cache.set(dedup_key, 1, 3)
+
+            ua = request.META.get('HTTP_USER_AGENT', '')[:500]
+            referer = request.META.get('HTTP_REFERER', '')[:500]
+            cihaz = _detect_device(ua)
+            gclid = (
+                request.GET.get('gclid')
+                or request.GET.get('gbraid')
+                or request.GET.get('wbraid')
+                or request.GET.get('gad_source')
+                or ''
+            )[:255]
+            sehife = request.get_full_path()[:500]
+
+            since = timezone.now() - timedelta(hours=24)
+            existing = GoogleReklamKlik.objects.filter(ip_unvan=ip, son_giris__gte=since).order_by('-son_giris').first()
+            if existing:
+                existing.klik_sayi += 1
+                if gclid:
+                    existing.gclid = gclid
+                existing.sehife = sehife
+                existing.user_agent = ua
+                existing.cihaz = cihaz
+                if referer:
+                    existing.referer = referer
+                if existing.klik_sayi >= 2 and not (existing.zeng_basdi or existing.wp_basdi):
+                    existing.subheli = True
+                existing.save(update_fields=['klik_sayi', 'gclid', 'sehife', 'user_agent', 'cihaz', 'referer', 'subheli', 'son_giris'])
+            else:
+                GoogleReklamKlik.objects.create(
+                    ip_unvan=ip,
+                    gclid=gclid,
+                    sehife=sehife,
+                    cihaz=cihaz,
+                    user_agent=ua,
+                    referer=referer,
+                    klik_sayi=1,
+                )
+        except Exception:
+            pass
+

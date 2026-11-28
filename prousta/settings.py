@@ -55,6 +55,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'core.middleware.SecurityHeadersMiddleware',
+    'core.middleware.GoogleAdsClickMiddleware',
 ]
 
 ROOT_URLCONF = 'prousta.urls'
@@ -365,6 +366,11 @@ UNFOLD = {
                 "title": "Marketinq və Reklam",
                 "separator": True,
                 "items": [
+                    {
+                        "title": "Google Ads Klikləri (IP Detektor)",
+                        "icon": "ads_click",
+                        "link": reverse_lazy("admin:core_googlereklamklik_changelist"),
+                    },
                     {
                         "title": "Reklam Bannerləri",
                         "icon": "ad_units",

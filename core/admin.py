@@ -48,6 +48,7 @@ from .models import (
     VipPaket,
     Shikayet,
     Bloklama,
+    GoogleReklamKlik,
 )
 
 
@@ -1537,3 +1538,109 @@ class BloklamaAdmin(ModelAdmin):
     search_fields = ['bloklayan__username', 'bloklanan__username']
     raw_id_fields = ['bloklayan', 'bloklanan']
     ordering = ['-yaradildi']
+
+
+@admin.register(GoogleReklamKlik)
+class GoogleReklamKlikAdmin(ModelAdmin):
+    list_display = [
+        'ip_unvan_badge',
+        'status_badge',
+        'klik_sayi_badge',
+        'elaqe_badge',
+        'cihaz_badge',
+        'sehife_qisa',
+        'son_giris_display',
+    ]
+    list_filter = ['subheli', 'zeng_basdi', 'wp_basdi', 'cihaz', 'son_giris']
+    search_fields = ['ip_unvan', 'gclid', 'sehife', 'user_agent']
+    readonly_fields = ['ip_unvan', 'gclid', 'sehife', 'cihaz', 'user_agent', 'referer', 'klik_sayi', 'ilk_giris', 'son_giris']
+    actions = ['subheli_et_action', 'normal_et_action', 'export_google_ads_ips']
+    ordering = ['-son_giris']
+    list_per_page = 50
+
+    def has_add_permission(self, request):
+        return False
+
+    def ip_unvan_badge(self, obj):
+        return format_html(
+            '<span class="font-mono font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-base-800 px-2 py-1 rounded">{}</span>',
+            obj.ip_unvan
+        )
+    ip_unvan_badge.short_description = 'IP Ünvanı (Google Ads-ə Kopyala)'
+    ip_unvan_badge.admin_order_field = 'ip_unvan'
+
+    @display(
+        description='Status',
+        label={
+            'subheli': 'danger',
+            'musteri': 'success',
+            'baxir': 'warning',
+        }
+    )
+    def status_badge(self, obj):
+        if obj.zeng_basdi or obj.wp_basdi:
+            return 'musteri', 'Real Müştəri (Əlaqə saxladı)'
+        if obj.subheli or obj.klik_sayi >= 2:
+            return 'subheli', 'Şübhəli / Rəqib (Blokla!)'
+        return 'baxir', 'Zəng etməyib (1 klik)'
+
+    def klik_sayi_badge(self, obj):
+        cls = 'bg-red-100 text-red-700 border-red-300' if obj.klik_sayi >= 2 else 'bg-slate-100 text-slate-700 border-slate-200'
+        return format_html(
+            '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold border {}">{} klik</span>',
+            cls, obj.klik_sayi
+        )
+    klik_sayi_badge.short_description = 'Klik Sayı'
+    klik_sayi_badge.admin_order_field = 'klik_sayi'
+
+    def elaqe_badge(self, obj):
+        parts = []
+        if obj.zeng_basdi:
+            parts.append('<span class="text-emerald-600 font-bold">📞 Zəng basdı</span>')
+        if obj.wp_basdi:
+            parts.append('<span class="text-teal-600 font-bold">💬 WhatsApp basdı</span>')
+        if not parts:
+            return format_html('<span class="text-red-500 font-semibold">❌ Əlaqəyə basmayıb</span>')
+        return format_html(' · '.join(parts))
+    elaqe_badge.short_description = 'Zəng / WhatsApp'
+
+    @display(
+        description='Cihaz',
+        label={
+            'mobil': 'success',
+            'desktop': 'info',
+            'planset': 'warning',
+            'diger': 'base',
+        }
+    )
+    def cihaz_badge(self, obj):
+        return obj.cihaz, obj.get_cihaz_display()
+
+    def sehife_qisa(self, obj):
+        s = obj.sehife or '/'
+        return (s[:45] + '...') if len(s) > 45 else s
+    sehife_qisa.short_description = 'Daxil Olduğu Səhifə'
+
+    def son_giris_display(self, obj):
+        return obj.son_giris.strftime('%d.%m.%Y %H:%M:%S')
+    son_giris_display.short_description = 'Son Klik Vaxtı'
+
+    @action(description='Seçilmiş IP-ləri ŞÜBHƏLİ / RƏQİB kimi işarələ')
+    def subheli_et_action(self, request, queryset):
+        c = queryset.update(subheli=True)
+        self.message_user(request, f"{c} IP şübhəli kimi işarələndi.")
+
+    @action(description='Seçilmiş IP-ləri NORMAL kimi işarələ')
+    def normal_et_action(self, request, queryset):
+        c = queryset.update(subheli=False)
+        self.message_user(request, f"{c} IP normal kimi işarələndi.")
+
+    @action(description='Seçilmiş IP-ləri Google Ads IP Exclusions üçün TXT olaraq çıxar')
+    def export_google_ads_ips(self, request, queryset):
+        from django.http import HttpResponse
+        ips = sorted(set(queryset.values_list('ip_unvan', flat=True)))
+        content = "\n".join(ip for ip in ips if ip)
+        response = HttpResponse(content, content_type='text/plain; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="google_ads_block_ips.txt"'
+        return response
+

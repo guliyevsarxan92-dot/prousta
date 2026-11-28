@@ -637,3 +637,35 @@ class SilinmisElan(models.Model):
 
     class Meta:
         verbose_name_plural = 'Silinmiş elanlar'
+
+
+class GoogleReklamKlik(models.Model):
+    """Google Ads reklamından (gclid / utm_source=google) gələn kliklərin IP və zəng detektoru."""
+    CIHAZ_CHOICES = [
+        ('mobil', 'Mobil'),
+        ('desktop', 'Desktop'),
+        ('planset', 'Planşet'),
+        ('diger', 'Digər'),
+    ]
+
+    ip_unvan = models.GenericIPAddressField('IP Ünvanı', db_index=True)
+    gclid = models.CharField('Google Click ID (gclid)', max_length=255, blank=True)
+    sehife = models.CharField('Daxil Olduğu Səhifə', max_length=500, blank=True)
+    cihaz = models.CharField('Cihaz Növü', max_length=20, choices=CIHAZ_CHOICES, default='mobil')
+    user_agent = models.CharField('Telefon / Brauzer (User-Agent)', max_length=500, blank=True)
+    referer = models.CharField('Mənbə (Referer)', max_length=500, blank=True)
+    klik_sayi = models.PositiveIntegerField('Reklam Klik Sayı', default=1, db_index=True)
+    zeng_basdi = models.BooleanField('Zəng Düyməsinə Basdı', default=False, db_index=True)
+    wp_basdi = models.BooleanField('WhatsApp Düyməsinə Basdı', default=False, db_index=True)
+    subheli = models.BooleanField('Şübhəli / Rəqib Kliki', default=False, db_index=True)
+    ilk_giris = models.DateTimeField('İlk Klik Tarixi', auto_now_add=True)
+    son_giris = models.DateTimeField('Son Klik Tarixi', auto_now=True, db_index=True)
+
+    class Meta:
+        verbose_name = 'Google Reklam Kliki (IP)'
+        verbose_name_plural = 'Google Ads Klikləri (IP Detektor)'
+        ordering = ['-son_giris']
+
+    def __str__(self):
+        return f"{self.ip_unvan} ({self.klik_sayi} klik)"
+

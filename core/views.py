@@ -608,6 +608,15 @@ def elan_klik_artir(request, pk, nov):
 
     if request.method in ('POST', 'GET'):
         ip = _get_client_ip(request)
+        if ip:
+            try:
+                from .models import GoogleReklamKlik
+                if nov == 'zeng':
+                    GoogleReklamKlik.objects.filter(ip_unvan=ip).update(zeng_basdi=True, subheli=False)
+                elif nov in ('wp', 'whatsapp'):
+                    GoogleReklamKlik.objects.filter(ip_unvan=ip).update(wp_basdi=True, subheli=False)
+            except Exception:
+                pass
         cache_key = f"elan_click_{nov}_{pk}_{ip}"
         if not cache.get(cache_key):
             cache.set(cache_key, 1, 1800)
