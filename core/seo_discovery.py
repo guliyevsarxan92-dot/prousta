@@ -29,7 +29,7 @@ def robots_response(request):
     lines = ['User-agent: *', 'Allow: /static/', 'Allow: /media/']
     lines += ['Disallow: /' + path for path in private]
     for bot in ai_bots:
-        lines += ['', f'User-agent: {bot}', 'Allow: /']
+        lines += ['', f'User-agent: {bot}', 'Allow: /', 'Crawl-delay: 2']
         lines += ['Disallow: /' + path for path in private]
     # Search/facet URLs stay crawlable so their noindex directive can be seen.
     lines += ['', f'Sitemap: {SITE_URL}/sitemap.xml', '']
