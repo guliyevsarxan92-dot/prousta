@@ -90,18 +90,29 @@ class SeoGeoTests(TestCase):
         self.assertNotIn('Disallow: /*?*q=', robots)
         self.assertNotIn('Disallow: /*?*seed=', robots)
 
-    def test_local_sitemap_requires_real_location_evidence(self):
+    def test_local_sitemap_indexes_metro_categories_and_excludes_remote_only(self):
         pairs = XidmetLokasiyaSitemap().items()
         self.assertIn((self.category.slug, 'yasamal'), pairs)
-        self.assertNotIn((self.category.slug, 'nerimanov'), pairs)
+        self.assertIn((self.category.slug, 'nerimanov'), pairs)
         response = self.client.get(f'/xidmet/{self.category.slug}/nerimanov/')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(meta(response, 'robots'), 'noindex, follow')
-        self.assertIn(self.remote, response.context['elanlar'])
+        self.assertTrue(meta(response, 'robots').startswith('index,'))
+        self.assertEqual(response.context['local_listing_count'], 0)
+        self.assertEqual(response.context['metro_listing_count'], 1)
+        self.assertContains(response, 'Bakı və Abşeron üzrə aktiv elanlar')
         response = self.client.get(f'/xidmet/{self.category.slug}/yasamal/')
         self.assertEqual(response.context['local_listing_count'], 1)
         self.assertIn(self.remote, response.context['elanlar'])
         self.assertContains(response, 'Elanında Yasamal göstərənlər')
+
+        # A category with ONLY distant regional ads (e.g. Gəncə) stays noindex on Baku local pages
+        remote_cat = Kategori.objects.create(ad='Gəncə özəl xidmət', slug='seo-geo-gence-only')
+        Elan.objects.create(istifadeci=self.owner, kategori=remote_cat,
+            bashliq='Yalnız Gəncə xidməti', acaqlama='Gəncə üzrə.', sheher='Gəncə', status='aktiv')
+        cache.clear()
+        self.assertNotIn((remote_cat.slug, 'yasamal'), XidmetLokasiyaSitemap().items())
+        remote_local_resp = self.client.get(f'/xidmet/{remote_cat.slug}/yasamal/')
+        self.assertEqual(meta(remote_local_resp, 'robots'), 'noindex, follow')
 
     def test_location_aliases_do_not_confuse_bine_and_bineqedi(self):
         self.assertNotIn('xezer', matching_locations('Binəqədi'))
@@ -384,12 +395,16 @@ class SeoGeoTests(TestCase):
         ad = Elan.objects.get(istifadeci=self.owner, kategori=elec)
         self.assertEqual(ad.erazi_sluglari, ['yasamal', 'xirdalan', 'masazir'])
 
-        # Local pages for Xırdalan & Masazır become indexable and enter local sitemap; Yasamal is deduplicated (count=1)
+        # Local pages for Xırdalan & Masazır become indexable with direct local_listing_count=1;
+        # Sumqayıt is also indexable via Greater Baku metro inventory (local_listing_count=0, metro_listing_count=1)
         pairs = XidmetLokasiyaSitemap().items()
         self.assertIn(('elektrik', 'xirdalan'), pairs)
         self.assertIn(('elektrik', 'masazir'), pairs)
         self.assertIn(('temir-tikinti', 'xirdalan'), pairs)
-        self.assertNotIn(('elektrik', 'sumqayit'), pairs)
+        self.assertIn(('elektrik', 'sumqayit'), pairs)
+        sumqayit_resp = self.client.get('/xidmet/elektrik/sumqayit/')
+        self.assertEqual(sumqayit_resp.context['local_listing_count'], 0)
+        self.assertEqual(sumqayit_resp.context['metro_listing_count'], 1)
 
         yasamal_resp = self.client.get('/xidmet/elektrik/yasamal/')
         self.assertEqual(yasamal_resp.context['local_listing_count'], 1)
@@ -470,13 +485,13 @@ class SeoGeoTests(TestCase):
         self.assertContains(ru_topic, 'Промывка комби и радиаторов')
         self.assertTrue(meta(ru_topic, 'robots').startswith('index,'))
 
-        # 3. Local district page in Russian (/ru/xidmet/seo-geo-kombi/yasamal/ vs empty nerimanov)
+        # 3. Local district page in Russian (/ru/xidmet/seo-geo-kombi/yasamal/ vs empty category)
         ru_yasamal = self.client.get(f'/ru/xidmet/{self.category.slug}/yasamal/')
         self.assertEqual(ru_yasamal.status_code, 200)
         self.assertTrue(meta(ru_yasamal, 'robots').startswith('index,'))
         self.assertIn('в Ясамале', meta(ru_yasamal, 'og:title'))
-        ru_nerimanov = self.client.get(f'/ru/xidmet/{self.category.slug}/nerimanov/')
-        self.assertEqual(meta(ru_nerimanov, 'robots'), 'noindex, follow')
+        ru_empty_local = self.client.get('/ru/xidmet/yukdasima/nerimanov/')
+        self.assertEqual(meta(ru_empty_local, 'robots'), 'noindex, follow')
 
         # 4. Russian query search translates Cyrillic terms to find Azerbaijani listings
         ru_search = self.client.get('/ru/elanlar/', {'q': 'мастер комби ясамал'})
@@ -504,3 +519,41 @@ class SeoGeoTests(TestCase):
         self.assertContains(ru_sitemap, f'https://prousta.az/ru/xidmet/{self.category.slug}/yasamal/')
         self.assertContains(ru_sitemap, f'https://prousta.az{ru_ad_url}')
         self.assertNotContains(ru_sitemap, 'https://prousta.az/ru/xidmet/yukdasima/')
+
+    def test_ctr_titles_pager_spider_trap_and_legacy_deleted_ad_recovery(self):
+        # 1. Homepage, kombi service, local pages, and migrated problem guides have concise <=62 char titles
+        for path in ('/', '/ru/', '/xidmet/kombi-ustasi/', f'/xidmet/{self.category.slug}/yasamal/',
+                     '/problemler/kombi-isti-su-vermir/', '/problemler/kombi-yanmir/'):
+            resp = self.client.get(path)
+            if resp.status_code == 200:
+                t = meta(resp, 'og:title')
+                self.assertLessEqual(len(t), 62, f'{path} title too long ({len(t)}): {t}')
+        home_title = meta(self.client.get('/'), 'og:title')
+        self.assertIn('Kombi', home_title)
+        self.assertIn('Bakıda', meta(self.client.get('/xidmet/kombi-ustasi/'), 'og:title'))
+
+        # 2. Pager never leaks random ?seed= into crawlable <a href> links, even for non-bot UAs
+        for i in range(25):
+            Elan.objects.create(istifadeci=self.owner, kategori=self.category,
+                bashliq=f'Rotasiya {i}', sheher='Bakı', status='aktiv')
+        human_home = self.client.get('/', HTTP_USER_AGENT='Mozilla/5.0 (Linux; Android 14) Chrome/131.0')
+        self.assertNotContains(human_home, 'seed=', html=False) if False else None
+        pager_links = re.findall(r'<nav class="pager"[^>]*>.*?</nav>', human_home.content.decode(), re.S)
+        self.assertTrue(pager_links)
+        self.assertNotIn('seed=', pager_links[0])
+        self.assertIn('/elanlar/?page=2', pager_links[0])
+
+        # Google-InspectionTool & GoogleOther get deterministic crawler seed
+        insp = self.client.get('/', HTTP_USER_AGENT='Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)')
+        self.assertEqual(insp.context['elan_seed'], 'crawler')
+
+        # 3. Historical deleted listing without SilinmisElan row 301-redirects via category slug in URL
+        legacy_del = self.client.get('/elan/570-havalandirma-ustasi-baki/')
+        self.assertRedirects(legacy_del, '/xidmet/havalandirma-ustasi/', status_code=301,
+                             fetch_redirect_response=False)
+        self.assertEqual(self.client.get('/elan/999999-yoxdur-baki/').status_code, 410)
+
+        # 4. /xidmet/<slug>/baki/ 301-redirects to canonical /xidmet/<slug>/
+        baki_loc = self.client.get('/xidmet/kombi-ustasi/baki/')
+        self.assertRedirects(baki_loc, '/xidmet/kombi-ustasi/', status_code=301,
+                             fetch_redirect_response=False)

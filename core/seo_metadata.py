@@ -21,27 +21,36 @@ WEBSITE_ID = SITE_URL + '/#website'
 DEFAULT_IMAGE = SITE_URL + '/static/og-image.jpg'
 
 STATIC_PAGES = {
-    'index': ('Usta tapın — xidmət elanları və qiymətlər | Prousta.az',
-              'Usta və xidmət elanlarını müqayisə edin. Elektrik, santexnik, kombi, kondisioner və digər xidmətlər üçün elan sahibinə birbaşa zəng və ya WhatsApp ilə yazın.'),
-    'elan_siyahi': ('Usta elanları və xidmət qiymətləri | Prousta.az',
-                    'Aktiv usta elanlarını, qiymətləri və iş nümunələrini müqayisə edin. Xidmətin ərazisini, vaxtını və yekun qiymətini elan sahibi ilə razılaşdırın.'),
-    'problemler_siyahi': ('Texniki problemlər və təmir bələdçiləri | Prousta.az',
-                         'Məişət texnikası və ev təmiri problemləri haqqında bələdçilər. Nasazlıq əlamətlərini, mümkün səbəbləri və xidmət seçimi barədə məlumatı oxuyun.'),
-    'haqqimizda': ('Haqqımızda — xidmət elanları platforması | Prousta.az',
-                  'Prousta.az platformasının necə işlədiyini, xidmət elanlarını necə müqayisə etməyi və elan sahibi ilə necə əlaqə saxlamağı öyrənin.'),
+    'index': ('Bakıda Usta Tap — Kombi, Santexnik, Elektrik | Prousta.az',
+              'Bakı, Xırdalan və Sumqayıtda kombi ustası, santexnik, elektrik, kondisioner və 100+ xidmət. Qiymətləri müqayisə edin, birbaşa zəng və WhatsApp ilə çağırın.'),
+    'elan_siyahi': ('Usta Elanları Bakıda — Xidmət Qiymətləri | Prousta.az',
+                    'Bakı və Azərbaycanda aktiv usta elanları, qiymətlər və iş şəkilləri. Xidmət ərazisini və qiyməti usta ilə birbaşa zəng və ya WhatsApp ilə razılaşdırın.'),
+    'problemler_siyahi': ('Təmir Bələdçiləri və Xəta Kodları | Prousta.az',
+                         'Kombi, kondisioner, paltaryuyan, santexnika və elektrik nasazlıqları: səbəblər, evdə ilk yoxlama addımları və usta seçimi bələdçiləri.'),
+    'haqqimizda': ('Haqqımızda — Usta və Xidmət Platforması | Prousta.az',
+                  'Prousta.az platformasının necə işlədiyini, xidmət elanlarını necə müqayisə etməyi və usta ilə vasitəçisiz əlaqə saxlamağı öyrənin.'),
     'gizlilik': ('Məxfilik siyasəti | Prousta.az', 'Prousta.az platformasında şəxsi məlumatların emalı və məxfiliyə dair qaydalar.'),
     'istifade_sertleri': ('İstifadə şərtləri | Prousta.az', 'Prousta.az platformasından istifadə, elan yerləşdirmə və xidmətlə bağlı şərtlər.'),
-    'mobil_app': ('Prousta.az mobil tətbiqi', 'Prousta.az mobil tətbiqi ilə xidmət elanlarını axtarın və elan sahibləri ilə birbaşa əlaqə saxlayın.'),
+    'mobil_app': ('Prousta.az Mobil Tətbiqi — Usta Tap', 'Prousta.az mobil tətbiqi ilə usta elanlarını axtarın və icraçılarla birbaşa əlaqə saxlayın.'),
 }
 
 STATIC_PAGES_RU = {
-    'ru_index': ('Найти мастера в Баку — объявления об услугах и цены | Prousta.az',
-                 'Сравните объявления мастеров и цены на услуги в Баку. Электрик, сантехник, мастер по комби, кондиционерам и ремонту — прямой звонок или WhatsApp без посредников.'),
-    'ru_elan_siyahi': ('Все мастера и услуги в Баку — объявления и цены | Prousta.az',
-                       'Каталог активных объявлений мастеров в Баку и Азербайджане. Сравните цены, районы выезда и свяжитесь с исполнителем напрямую.'),
-    'ru_haqqimizda': ('О платформе Prousta.az — поиск мастеров и услуг в Баку',
+    'ru_index': ('Мастера в Баку — Комби, Сантехник, Электрик | Prousta.az',
+                 'Мастер по комби, сантехник, электрик, ремонт кондиционеров и техники в Баку, Хырдалане и Сумгаите. Сравните цены, звоните напрямую или пишите в WhatsApp.'),
+    'ru_elan_siyahi': ('Объявления мастеров в Баку — услуги и цены | Prousta.az',
+                       'Каталог активных объявлений мастеров в Баку и Азербайджане. Сравните цены, районы выезда и свяжитесь с исполнителем напрямую по телефону или в WhatsApp.'),
+    'ru_haqqimizda': ('О платформе Prousta.az — мастера и услуги в Баку',
                       'Узнайте, как работает платформа объявлений Prousta.az, как сравнивать предложения мастеров и договариваться напрямую без посредников.'),
 }
+
+
+def _fit_brand(core_title, max_len=60):
+    core = ' '.join(str(core_title or '').split()).strip()
+    if core.endswith(f'| {BRAND}'):
+        base = core[:-len(f'| {BRAND}')].rstrip()
+        return core if len(core) <= max_len else base
+    with_brand = f'{core} | {BRAND}'
+    return with_brand if len(with_brand) <= max_len else core
 
 
 def plain(value, limit=None):
@@ -252,16 +261,19 @@ def build_metadata(context):
                                       'acceptedAnswer': {'@type': 'Answer', 'text': answer}}
                                      for question, answer in topic['faq']]})
     elif category:
+        min_q = context.get('min_qiymet')
+        prio = context.get('priority_service')
         if is_ru:
             cat_ru = category_name_ru(category)
-            prio = context.get('priority_service')
             if prio and not location:
-                title, description = prio['title'], prio['description']
+                title, description = _fit_brand(prio['title'], 62), prio['description']
             else:
-                title = f'{cat_ru} в Баку — мастера, объявления и цены | {BRAND}'
+                price_part_ru = f'от {floatformat(min_q, "-2")} AZN' if min_q else 'мастера и цены'
+                title = _fit_brand(f'{cat_ru} в Баку — {price_part_ru}', 60)
+                price_sentence_ru = f' Цены от {floatformat(min_q, "-2")} AZN.' if min_q else ''
                 description = (
-                    f'{cat_ru} в Баку: сравните активные объявления мастеров, цены и примеры работ. '
-                    'Свяжитесь с мастером напрямую по телефону или в WhatsApp без посредников.'
+                    f'{cat_ru} в Баку: активные объявления мастеров, реальные цены и примеры работ.{price_sentence_ru} '
+                    'Прямой звонок или WhatsApp без посредников.'
                 )
             crumbs += [('Услуги', '/ru/elanlar/')]
             if category.ust_kategori:
@@ -269,25 +281,38 @@ def build_metadata(context):
             crumbs.append((cat_ru, f'/ru/xidmet/{category.slug}/'))
             if location:
                 count = context.get('local_listing_count', 0)
+                metro_count = context.get('metro_listing_count', 0)
                 loc_ad = location['ad']
                 locative = location.get('locative', f'в {loc_ad}')
-                min_q = context.get('min_qiymet')
+                price_tail_ru = f'от {floatformat(min_q, "-2")} AZN' if min_q else 'мастера и цены'
+                title = _fit_brand(f'{cat_ru} {locative} — {price_tail_ru}', 60)
                 price_hint_ru = f' (от {floatformat(min_q, "-2")} AZN)' if min_q else ''
-                title = f'{cat_ru} {locative} (Баку) — мастера, объявления и цены | {BRAND}'
-                inventory = f'Активных объявлений с выездом {locative}: {count}. ' if count else ''
+                if count:
+                    inventory = f'Объявлений с выездом {locative}: {count}. '
+                elif metro_count:
+                    inventory = f'Активных объявлений по Баку и Абшерону: {metro_count}. '
+                else:
+                    inventory = ''
                 description = (
                     f'{cat_ru} {locative} ({location["tam_ad"]}){price_hint_ru}: {inventory}'
-                    'Сравните предложения мастеров и цены, свяжитесь напрямую по телефону или в WhatsApp.'
+                    'Сравните цены и свяжитесь с мастером по телефону или в WhatsApp.'
                 )
                 crumbs.append((loc_ad, f'/ru/xidmet/{category.slug}/{location["slug"]}/'))
         else:
-            min_q = context.get('min_qiymet')
-            title = metadata_value(category, 'seo_title') or f'{category.ad} — ustalar və xidmət qiymətləri | {BRAND}'
-            base_desc = metadata_value(category, 'seo_description') or (
-                f'{category.ad} üzrə aktiv elanları, qiymətləri və iş nümunələrini müqayisə edin. '
-                'Elan sahibi ilə xidmətin ərazisini, vaxtını və yekun qiymətini razılaşdırın.')
+            stored_title = (getattr(category, 'seo_title', '') or '').strip()
+            meta_title = metadata_value(category, 'seo_title')
+            has_custom_title = bool(stored_title and stored_title == meta_title)
+            if not location and prio and not has_custom_title:
+                title = _fit_brand(prio['title'], 62)
+                base_desc = prio['description']
+            else:
+                raw_title = meta_title or f'{category.ad} Bakıda — ustalar və qiymətlər'
+                title = raw_title if has_custom_title else _fit_brand(raw_title, 62)
+                base_desc = metadata_value(category, 'seo_description') or (
+                    f'{category.ad} Bakıda: aktiv elanları, qiymətləri və iş nümunələrini müqayisə edin. '
+                    'Usta ilə birbaşa zəng və ya WhatsApp ilə razılaşın.')
             if min_q and 'AZN' not in base_desc:
-                description = f'{base_desc} Elanlarda qiymətlər {floatformat(min_q, "-2")} AZN-dən başlayır.'
+                description = f'{base_desc} Qiymətlər {floatformat(min_q, "-2")} AZN-dən.'
             else:
                 description = base_desc
             crumbs += [('Xidmətlər', '/elanlar/')]
@@ -296,12 +321,24 @@ def build_metadata(context):
             crumbs.append((category.ad, f'/xidmet/{category.slug}/'))
             if location:
                 count = context.get('local_listing_count', 0)
-                price_hint = f'Elanlarda qiymətlər {floatformat(min_q, "-2")} AZN-dən başlayır. ' if min_q else ''
-                title = f'{category.ad} {location["ad"]} — təmir, servis və qiymətlər | {BRAND}'
-                inventory = (f'{location["ad"]} üzrə xidmət məlumatı olan {count} aktiv elan. '
-                             if count else '')
-                description = (f'{location["tam_ad"]} ({location["erazi"]}) üzrə {category.ad.lower()}: '
-                               f'{inventory}{price_hint}Xidmət elanlarını müqayisə edin, usta ilə birbaşa zəng və ya WhatsApp ilə razılaşın.')
+                metro_count = context.get('metro_listing_count', 0)
+                if min_q:
+                    title = _fit_brand(f'{category.ad} {location["ad"]} — {floatformat(min_q, "-2")} AZN-dən', 60)
+                else:
+                    title = _fit_brand(f'{category.ad} {location["ad"]} — ustalar və qiymətlər', 60)
+                price_hint = f'Qiymətlər {floatformat(min_q, "-2")} AZN-dən. ' if min_q else ''
+                if count:
+                    inventory = f'{location["ad"]} üzrə {count} aktiv elan. '
+                elif metro_count:
+                    inventory = f'Bakı və Abşeron üzrə {metro_count} aktiv elan. '
+                else:
+                    inventory = ''
+                sub_areas = plain(location.get('erazi', ''), 60)
+                area_paren = f' ({sub_areas})' if sub_areas else ''
+                description = (
+                    f'{location["tam_ad"]}{area_paren} üzrə {category.ad.lower()}: '
+                    f'{inventory}{price_hint}Birbaşa zəng və ya WhatsApp ilə əlaqə saxlayın.'
+                )
                 crumbs.append((location['ad'], f'/xidmet/{category.slug}/{location["slug"]}/'))
         page_type = 'CollectionPage'
         faq = service_faq(context)
@@ -323,13 +360,17 @@ def build_metadata(context):
                 title_parts.append(price_str)
             elif provider_name:
                 title_parts.append(provider_name)
-            title = ' — '.join(title_parts) + f' | {BRAND}'
+            elif ad.nomre:
+                title_parts.append(f'№{ad.nomre}')
+            title = _fit_brand(' — '.join(title_parts), 62)
             desc_prefix = f'{ru_ad_title} ({ru_ad_city})'
             if price_str:
                 desc_prefix += f', цена: {price_str}'
             if provider_name:
                 desc_prefix += f', мастер: {provider_name}'
-            description = f'{desc_prefix}. ' + plain(listing_description_ru(ad), 130)
+            elif ad.nomre:
+                desc_prefix += f', объявление №{ad.nomre}'
+            description = f'{desc_prefix}. Прямой телефон и WhatsApp. ' + plain(listing_description_ru(ad), 105)
             crumbs += [('Объявления', '/ru/elanlar/')]
             if ad.kategori:
                 crumbs.append((category_name_ru(ad.kategori), f'/ru/xidmet/{ad.kategori.slug}/'))
@@ -347,7 +388,7 @@ def build_metadata(context):
                 title_parts.append(provider_name)
             elif ad.nomre:
                 title_parts.append(f'#{ad.nomre}')
-            title = ' — '.join(title_parts) + f' | {BRAND}'
+            title = _fit_brand(' — '.join(title_parts), 62)
             desc_prefix = f'{ad.bashliq} ({location_label})'
             if price_str:
                 desc_prefix += f', qiymət: {price_str}'
@@ -361,8 +402,23 @@ def build_metadata(context):
         if ad.primary_photo:
             image, image_default = absolute_url(ad.primary_photo.shekil.url), False
     elif article:
-        title = article.seo_title or f'{article.bashliq} — səbəblər və həll yolları | {BRAND}'
-        description = article.seo_description or context.get('article_summary') or plain(article.metn, 160)
+        import importlib
+        ctr_updates = getattr(
+            importlib.import_module('core.migrations.0038_restore_local_seo_and_sharpen_ctr_titles'),
+            'PROBLEM_CTR_UPDATES', {},
+        )
+        ctr_entry = ctr_updates.get(article.slug, {})
+        stored_art_title = (article.seo_title or '').strip()
+        use_ctr_override = bool(ctr_entry) and (not stored_art_title or stored_art_title.endswith(f'| {BRAND}'))
+        raw_article_title = (
+            ctr_entry['seo_title'] if use_ctr_override
+            else (stored_art_title or f'{article.bashliq} — səbəbi və həlli')
+        )
+        title = _fit_brand(raw_article_title, 60)
+        description = (
+            ctr_entry['seo_description'] if (use_ctr_override and ctr_entry.get('seo_description'))
+            else (article.seo_description or context.get('article_summary') or plain(article.metn, 160))
+        )
         crumbs += [('Təmir bələdçiləri', '/problemler/')]
         if article.kategori:
             crumbs.append((article.kategori.ad, f'/xidmet/{article.kategori.slug}/'))

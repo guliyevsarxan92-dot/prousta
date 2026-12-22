@@ -49,7 +49,8 @@ class ServiceTemplateTests(SimpleTestCase):
                     faq = next(item for schema in schemas for item in schema.get('@graph', []) if item['@type'] == 'FAQPage')
                     faq_html = html.split('Tez-tez verilən suallar (FAQ)', 1)[1]
                     visible = re.findall(r'<summary[^>]*>(.*?)</summary>\s*<p[^>]*>(.*?)</p>', faq_html, re.S)
-                    self.assertEqual(len(visible), 3)
+                    self.assertGreaterEqual(len(visible), 3)
+                    self.assertEqual(len(faq['mainEntity']), len(visible))
                     for item, (question, answer) in zip(faq['mainEntity'], visible):
                         self.assertEqual(plain(item['name']), plain(question))
                         self.assertEqual(plain(item['acceptedAnswer']['text']), plain(answer))

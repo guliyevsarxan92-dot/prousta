@@ -62,6 +62,34 @@ def replacement_url(istifadeci_id, kategori, exclude_pk=None):
     return reverse('elan_siyahi')
 
 
+def legacy_slug_replacement_url(slug):
+    """
+    SilinmisElan cədvəlindən əvvəl silinmiş tarixi elan URL-lərini
+    (məs: /elan/570-havalandirma-ustasi-baki/) slug daxilindəki kateqoriyaya
+    uyğun xidmət səhifəsinə 301 yönləndirir. Naməlum slug üçün None qaytarır (410).
+    """
+    if not slug:
+        return None
+    from django.urls import reverse
+    from .seo import indexable_kategori_ids
+
+    norm = slug.strip().lower()
+    padded = f'-{norm}-'
+    all_cats = list(Kategori.objects.select_related('ust_kategori').all())
+    matched = None
+    for cat in sorted(all_cats, key=lambda c: len(c.slug), reverse=True):
+        if f'-{cat.slug}-' in padded:
+            matched = cat
+            break
+    if matched is None:
+        return None
+    ids = indexable_kategori_ids()
+    for candidate in (matched, matched.ust_kategori):
+        if candidate and candidate.pk in ids:
+            return reverse('xidmet_detail', args=[candidate.slug])
+    return reverse('xidmet_detail', args=[matched.slug])
+
+
 def check_messaging(user, other_id):
     if other_id == user.pk or other_id in Bloklama.bloklanmis_idler(user):
         raise PermissionDenied('Bu istifadəçi ilə mesajlaşma mümkün deyil.')

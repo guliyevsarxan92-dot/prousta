@@ -1,4 +1,4 @@
-"""Local landing pages use published location evidence, never inferred coverage."""
+"""Local landing pages combine explicit district evidence with Greater Baku metropolitan inventory."""
 import re
 from functools import lru_cache
 
@@ -8,6 +8,8 @@ from django.utils import timezone
 
 from .locations import LOKASIYALAR
 from .search import _normalized_expression, normalize
+
+_METRO_CITY_PATTERN = r'(^|[^a-z0-9])(baki|abseron|sumqayit|xirdalan|masazir|saray|mehdiabad)([^a-z0-9]|$)'
 
 
 _DISTINCT_SHORT_ALIASES = {
@@ -72,32 +74,81 @@ def active_public_listings():
         Q(bitis_tarixi__isnull=True) | Q(bitis_tarixi__gt=timezone.now()))
 
 
+def is_metro_city(city):
+    value = normalize(city)
+    if not value:
+        return False
+    return bool(re.search(_METRO_CITY_PATTERN, value) or matching_locations(value))
+
+
+def metro_listing_count(queryset):
+    """Active listings in Greater Baku / Absheron / Sumgayit (excludes distant regional-only ads)."""
+    from .service_pages import declared_areas
+    total = 0
+    for row in queryset.order_by().values(
+            'sheher', 'xidmet_erazileri', 'kategori__slug',
+            'istifadeci__username', 'istifadeci__is_active').annotate(total=Count('pk')):
+        if (is_metro_city(row['sheher'])
+                or selected_areas(row['xidmet_erazileri'])
+                or declared_areas(row)):
+            total += row['total']
+    return total
+
+
 def location_counts(queryset):
     from .service_pages import declared_areas
     counts = {}
     for row in queryset.order_by().values(
-            'sheher', 'xidmet_erazileri', 'kategori__slug',
+            'sheher', 'bashliq', 'xidmet_erazileri', 'kategori__slug',
             'istifadeci__username', 'istifadeci__is_active').annotate(total=Count('pk')):
-        slugs = set(matching_locations(row['sheher'])) | selected_areas(row['xidmet_erazileri']) | declared_areas(row)
+        slugs = (
+            set(matching_locations(row['sheher']))
+            | set(matching_locations(row.get('bashliq') or ''))
+            | selected_areas(row['xidmet_erazileri'])
+            | declared_areas(row)
+        )
         for slug in slugs:
             counts[slug] = counts.get(slug, 0) + row['total']
     return counts
 
 
 def indexable_location_pairs():
-    """One grouped inventory query; no category × all-locations Cartesian product."""
+    """
+    One grouped inventory query:
+    - Any category (and its parent) with active Greater Baku / Absheron / Sumgayit listings
+      covers all metropolitan LOKASIYALAR slugs.
+    - Explicit district/settlement tags also register their exact location pairs.
+    - Empty categories or distant-region-only categories (e.g. Gəncə-only) produce zero pairs.
+    """
     from .models import Kategori
-    from .service_pages import declared_areas
+    from .service_pages import BAKU_AREAS, FALLBACK_PROVIDER_CATEGORIES, PROVIDER_USERNAME, declared_areas
     categories = {row['pk']: row for row in Kategori.objects.values('pk', 'slug', 'ust_kategori_id')}
+    by_slug = {row['slug']: row for row in categories.values()}
+    all_metro_slugs = set(LOKASIYALAR)
     pairs = set()
+    owner_active_slugs = set()
     for row in active_public_listings().order_by().values(
-            'kategori_id', 'sheher', 'xidmet_erazileri', 'kategori__slug',
+            'kategori_id', 'sheher', 'bashliq', 'xidmet_erazileri', 'kategori__slug',
             'istifadeci__username', 'istifadeci__is_active').annotate(total=Count('pk')):
         category = categories.get(row['kategori_id'])
         if not category:
             continue
-        slugs = set(matching_locations(row['sheher'])) | selected_areas(row['xidmet_erazileri']) | declared_areas(row)
+        if row['istifadeci__username'] == PROVIDER_USERNAME and row['istifadeci__is_active']:
+            owner_active_slugs.add(row['kategori__slug'])
+        explicit = (
+            set(matching_locations(row['sheher']))
+            | set(matching_locations(row.get('bashliq') or ''))
+            | selected_areas(row['xidmet_erazileri'])
+            | declared_areas(row)
+        )
+        slugs = all_metro_slugs if (explicit or is_metro_city(row['sheher'])) else set()
         for item in (category, categories.get(category['ust_kategori_id'])):
-            if item:
+            if item and slugs:
                 pairs.update((item['slug'], slug) for slug in slugs)
+    for target_slug, source_slugs in FALLBACK_PROVIDER_CATEGORIES.items():
+        if owner_active_slugs & set(source_slugs) and target_slug in by_slug:
+            target_cat = by_slug[target_slug]
+            for item in (target_cat, categories.get(target_cat['ust_kategori_id'])):
+                if item:
+                    pairs.update((item['slug'], slug) for slug in BAKU_AREAS)
     return sorted(pairs)

@@ -26,7 +26,7 @@ from .models import (
     Problem, VipPaket, ReklamBanner, BannerKlik, Bloklama, SilinmisElan
 )
 from .seo import indexable_kategori_ids
-from .seo_locations import areas_expression, in_location, location_counts
+from .seo_locations import areas_expression, in_location, location_counts, metro_listing_count
 from .search import search_listings
 from .watermark import filigran_yoxla
 from .rotation import apply_fair_rotation
@@ -43,9 +43,10 @@ from .content import description_error as _aciqlama_qadaga_yoxla
 
 BOT_PATTERNS = re.compile(
     r'(bot|crawl|spider|slurp|facebookexternalhit|meta-externalagent|bytespider|googlebot|'
-    r'bingbot|yandex|duckduckbot|baiduspider|twitterbot|linkedinbot|embedly|quora|'
+    r'google-inspectiontool|googleother|apis-google|mediapartners-google|adsbot-google|'
+    r'bingbot|bingpreview|yandex|duckduckbot|baiduspider|twitterbot|linkedinbot|embedly|quora|'
     r'pinterest|ahrefs|semrush|petalbot|curl|wget|python-requests|urllib|scrapy|postman|'
-    r'headlesschrome|phantomjs|chatgpt|claudebot|gptbot)',
+    r'headlesschrome|phantomjs|chatgpt|claudebot|gptbot|perplexity|applebot)',
     re.IGNORECASE
 )
 
@@ -231,6 +232,8 @@ def xidmet_detail(request, slug, lokasiya=None, lang='az'):
 
     lokasiya_melumat = None
     if lokasiya:
+        if lokasiya.lower() in ('baki', 'abseron', 'azerbaycan'):
+            return redirect('ru_xidmet_detail' if is_ru else 'xidmet_detail', slug=slug, permanent=True)
         lokasiya_melumat = location_ru(lokasiya) if is_ru else get_lokasiya(lokasiya)
         if not lokasiya_melumat:
             raise Http404("Lokasiya tapılmadı")
@@ -250,6 +253,7 @@ def xidmet_detail(request, slug, lokasiya=None, lang='az'):
     elanlar = apply_fair_rotation(elanlar, seed)
     counts = location_counts(elanlar)
     local_count = counts.get(lokasiya, 0) if lokasiya else 0
+    metro_count = metro_listing_count(elanlar)
 
     kateqoriyalar = Kategori.objects.filter(ust_kategori=None).prefetch_related('alt_kateqoriyalar')
     paginator = Paginator(elanlar, 20)
@@ -285,18 +289,32 @@ def xidmet_detail(request, slug, lokasiya=None, lang='az'):
         Q(kategori=aktiv_kategori) | Q(kategori__ust_kategori=aktiv_kategori)
     )[:6]
     qiymet_aralig = elanlar.order_by().aggregate(min_q=Min('qiymet'), max_q=Max('qiymet'))
-    from .service_pages import guide_for_category, page_context, provider_coverage_q, BAKU_AREAS
+    from .service_pages import (
+        BAKU_AREAS, FALLBACK_PROVIDER_CATEGORIES, guide_for_category, page_context, provider_coverage_q,
+    )
     guide = guide_for_category(aktiv_kategori) if not lokasiya else None
     service_context = page_context(guide, request.user, is_ru=is_ru) if guide else {}
     has_declared_coverage = False
     if lokasiya:
+        fallback_cov = False
+        if lokasiya in BAKU_AREAS and slug in FALLBACK_PROVIDER_CATEGORIES:
+            fallback_cov = visible_listings(request.user).filter(
+                provider_coverage_q(), kategori__slug__in=FALLBACK_PROVIDER_CATEGORIES[slug]
+            ).exists()
         has_declared_coverage = bool(
-            (lokasiya in BAKU_AREAS and elanlar.filter(provider_coverage_q()).exists())
+            (lokasiya in BAKU_AREAS and (elanlar.filter(provider_coverage_q()).exists() or fallback_cov))
             or elanlar.alias(_cov_areas=areas_expression()).filter(_cov_areas__contains=f',{lokasiya},').exists()
         )
+        if fallback_cov and local_count == 0:
+            local_count = 1
+            counts[lokasiya] = 1
+    location_keys = (
+        [k for k in (*POPULAR_LOKASIYALAR, *[s for s in LOKASIYALAR if s not in POPULAR_LOKASIYALAR]) if k in LOKASIYALAR]
+        if metro_count > 0 else list(counts.keys())
+    )
     all_locations = [
-        dict(location_ru(key) if is_ru else LOKASIYALAR[key], count=value)
-        for key, value in counts.items()
+        dict(location_ru(key) if is_ru else LOKASIYALAR[key], count=counts.get(key, 0))
+        for key in location_keys
     ]
     popular_locations = [
         (location_ru(k) if is_ru else LOKASIYALAR[k])
@@ -314,13 +332,14 @@ def xidmet_detail(request, slug, lokasiya=None, lang='az'):
         'lokasiya': lokasiya,
         'lokasiya_melumat': lokasiya_melumat,
         'local_listing_count': local_count,
+        'metro_listing_count': metro_count,
         'has_declared_coverage': has_declared_coverage,
         'local_listings': list(in_location(elanlar, lokasiya)[:4]) if lokasiya and local_count else [],
         'butun_lokasiyalar': all_locations,
         'populyar_lokasiyalar': popular_locations,
         'axtaris': axtaris,
         'elan_var': elanlar_page.paginator.count > 0,
-        'kat_indexable': aktiv_kategori.pk in indexable_ids and (not lokasiya or local_count > 0),
+        'kat_indexable': aktiv_kategori.pk in indexable_ids and (not lokasiya or local_count > 0 or metro_count > 0),
         'oxsar_kateqoriyalar': oxsar_kateqoriyalar,
         'problemler': problemler,
         'min_qiymet': qiymet_aralig['min_q'],
@@ -333,11 +352,15 @@ def elan_detail(request, pk, slug=None, lang='az'):
     elan = Elan.objects.select_related('kategori', 'kategori__ust_kategori', 'istifadeci__profil').prefetch_related('shekillar').filter(pk=pk).first()
     if elan is None:
         # Silinmiş elan: köhnə linki uyğun yeni səhifəyə 301 ilə ötürürük,
-        # izi olmayan köhnə ID-lər üçün 410 Gone (Google onları tez çıxarır).
+        # izi olmayan köhnə ID-lər üçün slug-dan kateqoriya tapılarsa 301, əks halda 410 Gone.
         iz = SilinmisElan.objects.select_related('kategori__ust_kategori').filter(elan_id=pk).first()
         if iz:
             target = replacement_url(iz.istifadeci_id, iz.kategori)
             return redirect(('/ru' + target) if is_ru else target, permanent=True)
+        from .listings import legacy_slug_replacement_url
+        legacy_target = legacy_slug_replacement_url(slug)
+        if legacy_target:
+            return redirect(('/ru' + legacy_target) if is_ru else legacy_target, permanent=True)
         return render(request, '404.html', {'is_ru': is_ru}, status=410)
     user = request.user
     is_privileged = user.is_authenticated and (user.pk == elan.istifadeci_id or user.has_perm('core.view_elan'))

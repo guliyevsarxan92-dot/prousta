@@ -83,7 +83,10 @@ class LocationSearchTests(TestCase):
                 self.assertNotContains(response, 'göstərənlər')
                 self.assertNotContains(response, 'tapılmadı')
                 self.assertNotContains(response, 'Ərazi fərq etmədən bütün uyğun elanlar göstərilir')
-                self.assertContains(response, 'noindex, follow')
+                if category == unrelated:
+                    self.assertContains(response, 'noindex, follow')
+                else:
+                    self.assertContains(response, 'index, follow')
 
     def test_area_without_local_ads_keeps_inventory_across_pages(self):
         for i in range(20):

@@ -23,7 +23,7 @@ def robots_response(request):
                'favorit/', 'elan/yeni/', 'elan/*/duzelis/', 'elan/*/sil/',
                'elan/*/aktivlesdir/', 'elan/*/klik/', 'shekil/', 'vip/', 'cixis/',
                'sifre-unutdum/', 'sifre-yenile/', 'sifre-yenilendi/', 'giris/',
-               'qeydiyyat/', 'mobile/', 'social-auth/', 'health/', 'banner/']
+               'qeydiyyat/', 'mobile/', 'social-auth/', 'health/', 'banner/', 'partnyor/']
     ai_bots = ('OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot',
                'ClaudeBot', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended')
     lines = ['User-agent: *', 'Allow: /static/', 'Allow: /media/']

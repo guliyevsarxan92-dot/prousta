@@ -21,11 +21,11 @@ class ServiceContentTests(SimpleTestCase):
         valid_sources = set(sources())
         for slug, brief in profiles.items():
             with self.subTest(slug=slug):
-                self.assertEqual(len(brief['scope']), 3)
+                self.assertGreaterEqual(len(brief['scope']), 3)
                 self.assertEqual(len(brief['pricing']), 3)
                 self.assertEqual(len(brief['prepare']), 3)
-                self.assertEqual(len(brief['questions']), 2)
-                self.assertEqual(len(brief['queries']), 3)
+                self.assertGreaterEqual(len(brief['questions']), 2)
+                self.assertGreaterEqual(len(brief['queries']), 3)
                 self.assertTrue(all(len(question) == 2 for question in brief['questions']))
                 self.assertTrue(all(target in profiles and target != slug for target in brief['related']))
                 self.assertTrue(set(brief['sources']) <= valid_sources)

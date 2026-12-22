@@ -51,7 +51,8 @@
   </div>
 
   <div id="elanlar-pager">
-   {% include 'partials/pager.html' with page=elanlar fragment='elanlar' page_range=page_range elan_seed=elan_seed %}
+   {% url 'ru_elan_siyahi' as ru_elanlar_url %}
+   {% include 'partials/pager.html' with page=elanlar page_range=page_range base_url=ru_elanlar_url %}
   </div>
  </section>
  <section class="home-section how-section" id="nece-isleyir"><div class="home-section-heading"><h2>Как это работает?</h2></div><div class="steps-grid"><a class="step-card" href="{% url 'ru_elan_siyahi' %}"><span class="step-number">1</span><span class="step-icon">{% include 'partials/ui_icon.html' with name='search' %}</span><span><strong>Найдите услугу</strong><small>Выберите категорию или район</small></span>{% include 'partials/ui_icon.html' with name='chevron' class='step-arrow' %}</a><a class="step-card" href="{% url 'ru_elan_siyahi' %}"><span class="step-number">2</span><span class="step-icon">{% include 'partials/ui_icon.html' with name='list' %}</span><span><strong>Сравните условия</strong><small>Ознакомьтесь с объявлениями,<br>ценами и фото работ</small></span>{% include 'partials/ui_icon.html' with name='chevron' class='step-arrow' %}</a><a class="step-card" href="{% url 'ru_elan_siyahi' %}"><span class="step-number">3</span><span class="step-icon">{% include 'partials/ui_icon.html' with name='phone' %}</span><span><strong>Свяжитесь напрямую</strong><small>Позвоните мастеру или<br>напишите в WhatsApp</small></span></a></div></section>

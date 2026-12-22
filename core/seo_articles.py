@@ -42,25 +42,31 @@ def article_service_links(article):
 
 
 def article_location_links(article):
-    """Məqalənin aid olduğu kateqoriya üzrə indekslənən (sübutlu) lokal rayon/şəhər səhifələri."""
+    """Məqalənin aid olduğu kateqoriya üzrə indekslənən lokal rayon/şəhər səhifələri."""
     category = getattr(article, 'kategori', None)
     if not category:
         return []
     from .locations import LOKASIYALAR, POPULAR_LOKASIYALAR
-    from .seo_locations import active_public_listings, location_counts
+    from .seo_locations import active_public_listings, location_counts, metro_listing_count
     from django.db.models import Q
 
     ads = active_public_listings().filter(
         Q(kategori=category) | Q(kategori__ust_kategori=category)
     )
     counts = location_counts(ads)
-    if not counts:
+    metro_total = metro_listing_count(ads)
+    if not counts and not metro_total:
         return []
 
-    # Yüksək axtarış tələbli əraziləri önə çəkirik (Yasamal, Xırdalan, Sumqayıt, Masazır, Nərimanov və s.)
-    priority_order = ['yasamal', 'xirdalan', 'sumqayit', 'masazir', *[s for s in POPULAR_LOKASIYALAR if s not in ('yasamal', 'xirdalan', 'sumqayit', 'masazir')]]
+    # Yüksək axtarış tələbli əraziləri önə çəkirik (Yasamal, Xırdalan, Sumqayıt, Masazır, Binəqədi, Nərimanov və s.)
+    priority_order = [
+        'yasamal', 'xirdalan', 'sumqayit', 'masazir', 'bineqedi', 'nerimanov',
+        *[s for s in POPULAR_LOKASIYALAR if s not in ('yasamal', 'xirdalan', 'sumqayit', 'masazir', 'bineqedi', 'nerimanov')],
+    ]
     ordered_slugs = [s for s in priority_order if counts.get(s, 0) > 0]
     ordered_slugs.extend(s for s in counts if s not in ordered_slugs and counts.get(s, 0) > 0)
+    if metro_total > 0:
+        ordered_slugs.extend(s for s in priority_order if s not in ordered_slugs and s in LOKASIYALAR)
 
     links = []
     for slug in ordered_slugs[:10]:
@@ -70,7 +76,7 @@ def article_location_links(article):
                 'name': f'{category.ad} {loc["ad"]}',
                 'short_name': loc['ad'],
                 'url': f'/xidmet/{category.slug}/{slug}/',
-                'count': counts[slug],
+                'count': counts.get(slug, metro_total),
             })
     return links
 

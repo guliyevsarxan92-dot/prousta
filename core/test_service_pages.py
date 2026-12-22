@@ -113,16 +113,29 @@ class FocusedServicePagesTests(TestCase):
         Elan.objects.filter(pk=ad.pk).update(bitis_tarixi=timezone.now() - timedelta(seconds=1))
         self.assertNotIn(('kombi-ustasi', 'pirallahi'), indexable_location_pairs())
 
-    def test_coverage_is_not_applied_to_another_owner_or_unconfirmed_service(self):
+    def test_declared_coverage_is_not_attributed_to_another_owner_while_metro_ads_stay_indexable(self):
         other = User.objects.create_user('another-service-owner')
-        Elan.objects.filter(pk=self.ads['kombi-ustasi'].pk).update(istifadeci=other)
+        Elan.objects.filter(pk=self.ads['kombi-ustasi'].pk).update(istifadeci=other, sheher='Bakı')
         response = self.client.get('/xidmet/kombi-ustasi/yasamal/')
-        self.assertEqual(meta(response, 'robots'), 'noindex, follow')
+        self.assertTrue(meta(response, 'robots').startswith('index,'))
+        self.assertFalse(response.context['has_declared_coverage'])
+        self.assertEqual(response.context['local_listing_count'], 0)
+        self.assertEqual(response.context['metro_listing_count'], 1)
+
+        Elan.objects.filter(pk=self.ads['kombi-ustasi'].pk).update(sheher='Gəncə')
+        cache.clear()
+        remote_only = self.client.get('/xidmet/kombi-ustasi/yasamal/')
+        self.assertEqual(meta(remote_only, 'robots'), 'noindex, follow')
+
         massage = Kategori.objects.get(slug='masaj-xidmeti')
         Elan.objects.create(istifadeci=self.owner, kategori=massage, bashliq='Masaj',
                            status='aktiv', sheher='Bakı', acaqlama='Xidmət')
+        cache.clear()
         response = self.client.get('/xidmet/masaj-xidmeti/yasamal/')
-        self.assertEqual(meta(response, 'robots'), 'noindex, follow')
+        self.assertTrue(meta(response, 'robots').startswith('index,'))
+        self.assertFalse(response.context['has_declared_coverage'])
+        self.assertEqual(response.context['local_listing_count'], 0)
+        self.assertEqual(response.context['metro_listing_count'], 1)
 
     def test_topics_select_relevant_ads_without_falling_back_to_unrelated_inventory(self):
         Elan.objects.filter(pk=self.ads['kombi-ustasi'].pk).update(acaqlama='Yalnız plata təmiri')

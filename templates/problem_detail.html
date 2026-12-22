@@ -165,6 +165,12 @@
           {% endfor %}
         </div>
         {% endif %}
+        {% if problem.kategori %}
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span style="font-size:13px;color:#334155">Evdə yoxlama kömək etmədisə, birbaşa usta ilə əlaqə saxlayın:</span>
+          <a href="{% url 'xidmet_detail' problem.kategori.slug %}" style="display:inline-flex;align-items:center;gap:6px;background:#007b52;color:#fff;font-size:13px;font-weight:700;padding:7px 14px;border-radius:10px;text-decoration:none">{{ problem.kategori.ad }} Bakıda →</a>
+        </div>
+        {% endif %}
       </aside>
       {% endif %}
       {% if article_toc %}

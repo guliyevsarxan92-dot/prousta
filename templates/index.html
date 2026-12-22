@@ -77,7 +77,8 @@
 
   <!-- Keçid səhifələr (1, 2, 3 ... 26) -->
   <div id="elanlar-pager">
-   {% include 'partials/pager.html' with page=elanlar fragment='elanlar' page_range=page_range elan_seed=elan_seed %}
+   {% url 'elan_siyahi' as elanlar_url %}
+   {% include 'partials/pager.html' with page=elanlar page_range=page_range base_url=elanlar_url %}
   </div>
  </section>
  <section class="home-section" id="ustalar"><div class="home-section-heading"><h2>{% if home_is_demo %}Tövsiyə olunan ustalar{% else %}Ustalarla tanış olun{% endif %}</h2><a href="{% url 'elan_siyahi' %}">Bütün ustalara bax {% include 'partials/ui_icon.html' with name='arrow' %}</a></div><div class="professional-grid">{% for elan in home_professionals %}<article class="professional-card"><a class="professional-avatar" href="{% url 'istifadeci_profil' elan.istifadeci_id %}">{% if elan.istifadeci.profil.avatar %}<img src="{{ elan.istifadeci.profil.avatar.url }}" alt="{{ elan.istifadeci.get_full_name|default:elan.istifadeci.username }}" loading="lazy">{% else %}{% include 'partials/ui_icon.html' with name='user' %}{% endif %}</a><div class="professional-info"><h3>{{ elan.istifadeci.get_full_name|default:elan.istifadeci.username }}</h3><p>{{ elan.kategori.ad }}</p><small>{% include 'partials/ui_icon.html' with name='pin' %} {{ elan.sheher }}</small></div><a class="profile-button" href="{% url 'istifadeci_profil' elan.istifadeci_id %}">Profilə bax</a></article>{% empty %}{% for pro in example_professionals %}<article class="professional-card"><span class="professional-avatar example-avatar portrait-{{ forloop.counter }}" role="img" aria-label="Nümunə usta portreti"></span><div class="professional-info"><h3>{{ pro.name }} {% include 'partials/ui_icon.html' with name='shield' class='verified-icon' %}</h3><p>{{ pro.job }}</p><small><span class="rating-star">★</span> <b>{{ pro.rating }}</b> ({{ pro.reviews }} rəy)</small><small>{% include 'partials/ui_icon.html' with name='clock' %} {{ pro.jobs }} tamamlanmış iş</small></div><a class="profile-button" href="{% url 'xidmet_detail' pro.slug %}">Ustaları tap</a></article>{% endfor %}{% endfor %}</div></section>
@@ -147,20 +148,22 @@
    </p>
    <h3 style="margin-top:16px">Rayon və şəhərlər üzrə populyar xidmətlər:</h3>
    <p style="line-height:2;font-size:14px">
+     <a href="/xidmet/kombi-ustasi/bineqedi/" style="color:var(--p);font-weight:600">Kombi ustası Binəqədi</a> · 
      <a href="/xidmet/kombi-ustasi/yasamal/" style="color:var(--p);font-weight:600">Kombi ustası Yasamal</a> · 
      <a href="/xidmet/kombi-ustasi/xirdalan/" style="color:var(--p);font-weight:600">Kombi ustası Xırdalan</a> · 
      <a href="/xidmet/kombi-ustasi/sumqayit/" style="color:var(--p);font-weight:600">Kombi ustası Sumqayıt</a> · 
-     <a href="/xidmet/kombi-ustasi/masazir/" style="color:var(--p);font-weight:600">Kombi ustası Masazır</a> · 
-     <a href="/xidmet/kombi-ustasi/nerimanov/" style="color:var(--p);font-weight:600">Kombi ustası Nərimanov</a> · 
+     <a href="/xidmet/masaj-xidmeti/masazir/" style="color:var(--p);font-weight:600">Masaj xidməti Masazır</a> · 
+     <a href="/xidmet/masaj-xidmeti/yasamal/" style="color:var(--p);font-weight:600">Masaj xidməti Yasamal</a> · 
+     <a href="/xidmet/masaj-xidmeti/xirdalan/" style="color:var(--p);font-weight:600">Masaj xidməti Xırdalan</a> · 
      <a href="/xidmet/santexnik/yasamal/" style="color:var(--p);font-weight:600">Santexnik Yasamal</a> · 
      <a href="/xidmet/santexnik/xirdalan/" style="color:var(--p);font-weight:600">Santexnik Xırdalan</a> · 
-     <a href="/xidmet/elektrik/yasamal/" style="color:var(--p);font-weight:600">Elektrik Yasamal</a> · 
      <a href="/xidmet/elektrik/xirdalan/" style="color:var(--p);font-weight:600">Elektrik Xırdalan</a> · 
      <a href="/xidmet/soyuducu-ustasi/bineqedi/" style="color:var(--p);font-weight:600">Soyuducu ustası Binəqədi</a> · 
-     <a href="/xidmet/soyuducu-ustasi/yasamal/" style="color:var(--p);font-weight:600">Soyuducu ustası Yasamal</a> · 
-     <a href="/xidmet/paltaryuyan-ustasi/yasamal/" style="color:var(--p);font-weight:600">Paltaryuyan ustası Yasamal</a> · 
      <a href="/xidmet/iran-peci-ustasi/sumqayit/" style="color:var(--p);font-weight:600">İran peçi ustası Sumqayıt</a> · 
-     <a href="/xidmet/qaz-ustasi/sumqayit/" style="color:var(--p);font-weight:600">Qaz ustası Sumqayıt</a> · 
+     <a href="/xidmet/asfalt-isleri/sumqayit/" style="color:var(--p);font-weight:600">Asfalt işləri Sumqayıt</a> · 
+     <a href="/xidmet/cam-balkon/sumqayit/" style="color:var(--p);font-weight:600">Cam balkon Sumqayıt</a> · 
+     <a href="/xidmet/printer-ustasi/xirdalan/" style="color:var(--p);font-weight:600">Printer ustası Xırdalan</a> · 
+     <a href="/xidmet/evakuator-xidmeti/suraxani/" style="color:var(--p);font-weight:600">Evakuator Suraxanı</a> · 
      <a href="/xidmet/pitiminutka-ustasi/masazir/" style="color:var(--p);font-weight:600">Pitiminutka ustası Masazır</a>
    </p>
    <p style="margin-top:10px;font-size:13px;color:var(--muted);line-height:1.7">

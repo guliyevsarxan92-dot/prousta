@@ -12,7 +12,6 @@ db.sqlite3
 media/*
 !media/elanlar/
 staticfiles/
-dentcrm/
 elanlar_backup_tam.json
 *backup*.json
 *.bak
@@ -31,3 +30,4 @@ deploy.sh
 mobile_app/ios/Flutter/GoogleSignIn.xcconfig
 *service-account*.json
 mobile_app/android/.kotlin/
+gsc/

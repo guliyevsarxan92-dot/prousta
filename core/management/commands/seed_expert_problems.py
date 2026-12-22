@@ -1164,21 +1164,27 @@ class Command(BaseCommand):
         created_count = 0
         updated_count = 0
 
+        import importlib
+        ctr_mod = importlib.import_module('core.migrations.0038_restore_local_seo_and_sharpen_ctr_titles')
+        ctr_overrides = getattr(ctr_mod, 'PROBLEM_CTR_UPDATES', {})
+
         # Kategori lüğəti
         kategoriyalar = {k.slug: k for k in Kategori.objects.all()}
 
         for item in PROBLEMLER_DATA:
-            kategori = kategoriyalar.get(item.get('kategori_slug'))
-            if not kategori and item.get('kategori_slug'):
-                self.stdout.write(self.style.WARNING(f"Kateqoriya tapılmadı: {item.get('kategori_slug')}"))
+            override = ctr_overrides.get(item['slug'], {})
+            cat_slug = override.get('kategori_slug') or item.get('kategori_slug')
+            kategori = kategoriyalar.get(cat_slug)
+            if not kategori and cat_slug:
+                self.stdout.write(self.style.WARNING(f"Kateqoriya tapılmadı: {cat_slug}"))
 
             problem, created = Problem.objects.update_or_create(
                 slug=item['slug'],
                 defaults={
                     'bashliq': item['bashliq'],
                     'metn': item['metn'],
-                    'seo_title': item['seo_title'],
-                    'seo_description': item['seo_description'],
+                    'seo_title': override.get('seo_title', item['seo_title']),
+                    'seo_description': override.get('seo_description', item['seo_description']),
                     'kategori': kategori,
                     'aktiv': True,
                 }

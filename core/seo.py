@@ -94,8 +94,9 @@ def seo_context(request):
 
     canonical = path
     paginated = path.startswith(_PAGINATED_PATHS)
-    if page > 1 and paginated:
-        # Google tövsiyəsi: səhifələnmiş siyahılar öz-özünə canonical olmalıdır
+    if page > 1 and (paginated or path in ('/', '/ru/')):
+        # Google tövsiyəsi: səhifələnmiş siyahılar öz-özünə canonical olmalıdır;
+        # noindex səhifə (/?page=2) ana səhifəyə canonical ötürməməlidir.
         canonical = f'{path}?page={page}'
     elif page > 1:
         noindex = True

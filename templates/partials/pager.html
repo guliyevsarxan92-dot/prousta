@@ -1,8 +1,8 @@
-{% comment %}Usage: {% include 'partials/pager.html' with page=elanlar q=axtaris fragment='elanlar' page_range=page_range %}{% endcomment %}
+{% comment %}Usage: {% include 'partials/pager.html' with page=elanlar q=axtaris fragment='elanlar' page_range=page_range base_url='' %}{% endcomment %}
 {% if page.paginator.num_pages > 1 %}
 <nav class="pager" aria-label="{% if is_ru %}Страницы{% else %}Səhifələr{% endif %}">
   {% if page.has_previous %}
-    <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if elan_seed and elan_seed != 'crawler' %}seed={{ elan_seed }}&{% endif %}page={{ page.previous_page_number }}{% if fragment %}#{{ fragment }}{% endif %}" rel="prev" class="pager-nav pager-prev">
+    <a href="{{ base_url|default:'' }}?{% if q %}q={{ q|urlencode }}&{% endif %}page={{ page.previous_page_number }}{% if fragment %}#{{ fragment }}{% endif %}" rel="prev" class="pager-nav pager-prev">
       {% include 'partials/ui_icon.html' with name='chevron' class='flip' %} {% if is_ru %}Назад{% else %}Əvvəlki{% endif %}
     </a>
   {% endif %}
@@ -13,14 +13,14 @@
     {% elif p == page.number %}
       <span class="is-current" aria-current="page">{{ p }}</span>
     {% else %}
-      <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if elan_seed and elan_seed != 'crawler' %}seed={{ elan_seed }}&{% endif %}page={{ p }}{% if fragment %}#{{ fragment }}{% endif %}">{{ p }}</a>
+      <a href="{{ base_url|default:'' }}?{% if q %}q={{ q|urlencode }}&{% endif %}page={{ p }}{% if fragment %}#{{ fragment }}{% endif %}">{{ p }}</a>
     {% endif %}
   {% empty %}
-    <span class="is-current" aria-current="page">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+    <span class="is-current" aria-current="page">{{ p }}</span>
   {% endfor %}
 
   {% if page.has_next %}
-    <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if elan_seed and elan_seed != 'crawler' %}seed={{ elan_seed }}&{% endif %}page={{ page.next_page_number }}{% if fragment %}#{{ fragment }}{% endif %}" rel="next" class="pager-nav pager-next">
+    <a href="{{ base_url|default:'' }}?{% if q %}q={{ q|urlencode }}&{% endif %}page={{ page.next_page_number }}{% if fragment %}#{{ fragment }}{% endif %}" rel="next" class="pager-nav pager-next">
       {% if is_ru %}Далее{% else %}Sonrakı{% endif %} {% include 'partials/ui_icon.html' with name='chevron' %}
     </a>
   {% endif %}

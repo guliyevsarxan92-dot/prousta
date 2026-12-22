@@ -22,6 +22,10 @@ PROVIDER_CATEGORIES = frozenset({'kombi-ustasi', 'su-sizma', 'kanalizasiya-ustas
                                  'pitiminutka-ustasi', 'qaz-ustasi',
                                  'iran-peci-ustasi', 'elektrik',
                                  'plastik-qapi-pencere', 'su-filteri-ustasi'})
+FALLBACK_PROVIDER_CATEGORIES = {
+    'santexnik': ('su-sizma', 'kanalizasiya-ustasi'),
+    'ariston-ustasi': ('kombi-ustasi',),
+}
 PRICES = {
     'su-sizma': {'amount': '80.00', 'label': '80 AZN', 'starting': False,
                  'note': 'Su sızmasının təyini üçün təklifdir. Təmir və səthin bərpasının daxil olub-olmadığını əvvəl dəqiqləşdirin.'},
@@ -78,11 +82,9 @@ def page_context(page, user=None, is_ru=False):
     ad = ads.first() if owner else None
     # These related services were also explicitly declared by the owner. Reuse
     # their real public account, without manufacturing a category listing.
-    fallback_categories = {'santexnik': ('su-sizma', 'kanalizasiya-ustasi'),
-                           'ariston-ustasi': ('kombi-ustasi',)}
-    if owner and not ad and page['category'] in fallback_categories:
+    if owner and not ad and page['category'] in FALLBACK_PROVIDER_CATEGORIES:
         ad = visible_listings(user or AnonymousUser()).filter(
-            istifadeci=owner, kategori__slug__in=fallback_categories[page['category']]).order_by('pk').first()
+            istifadeci=owner, kategori__slug__in=FALLBACK_PROVIDER_CATEGORIES[page['category']]).order_by('pk').first()
     if ad:
         profile = getattr(owner, 'profil', None)
         name = ' '.join(filter(None, [getattr(profile, 'ad', ''), getattr(profile, 'soyad', '')]))
