@@ -192,27 +192,32 @@
           {% endif %}
         </div>
         <div class="service-info">
-          <div style="font-size:10px;color:var(--muted);margin-bottom:2px">#{{ elan.nomre }} · {% if is_ru %}{{ elan|ru_city }}{% else %}{{ elan.sheher }}{% endif %}</div>
-          <h3><a href="{% if is_ru %}{{ elan|ru_url }}{% else %}{{ elan.get_absolute_url }}{% endif %}">{% if is_ru %}{{ elan|ru_title }}{% else %}{{ elan.bashliq }}{% endif %}</a></h3>
-          <p class="service-price">{% if elan.qiymet %}{{ elan.qiymet|floatformat:'-2' }} AZN{% else %}{% if is_ru %}По договорённости{% else %}Razılaşma ilə{% endif %}{% endif %}</p>
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
-            <span class="badge {% if elan.status == 'aktiv' %}badge--green{% else %}badge--gold{% endif %}">
-              {% if is_ru %}{% if elan.status == 'aktiv' %}Активно{% elif elan.status == 'gozlemede' %}На проверке{% else %}{{ elan.get_status_display }}{% endif %}{% else %}{{ elan.get_status_display }}{% endif %}
+          <div class="elan-card-top-row">
+            <span class="elan-card-id">#{{ elan.nomre }} · {% if is_ru %}{{ elan|ru_city }}{% else %}{{ elan.sheher }}{% endif %}</span>
+            <span class="elan-status-pill {% if elan.status == 'aktiv' %}elan-status-pill--aktiv{% else %}elan-status-pill--pending{% endif %}">
+              {% if is_ru %}{% if elan.status == 'aktiv' %}Активно{% elif elan.status == 'gozlemede' %}Проверка{% else %}{{ elan.get_status_display }}{% endif %}{% else %}{{ elan.get_status_display }}{% endif %}
             </span>
+          </div>
+          <h3><a href="{% if is_ru %}{{ elan|ru_url }}{% else %}{{ elan.get_absolute_url }}{% endif %}">{% if is_ru %}{{ elan|ru_title }}{% else %}{{ elan.bashliq }}{% endif %}</a></h3>
+          <div class="elan-card-price-line">
+            <p class="service-price">{% if elan.qiymet %}{{ elan.qiymet|floatformat:'-2' }} AZN{% else %}{% if is_ru %}По договорённости{% else %}Razılaşma ilə{% endif %}{% endif %}</p>
             {% if elan.is_vip_aktiv and elan.vip_bitis %}
-              <small style="font-size:10px;color:var(--muted)">VIP {% if is_ru %}до{% else %}{% endif %} {{ elan.vip_bitis|date:"d.m.Y" }}{% if not is_ru %}-dək{% endif %}</small>
+              <small class="elan-vip-until">VIP · {{ elan.vip_bitis|date:"d.m.y" }}</small>
             {% endif %}
           </div>
           <!-- Tıklama Statistikası -->
-          <div style="display:flex;align-items:center;gap:5px;margin-bottom:10px;flex-wrap:wrap;font-size:11px">
-            <span style="background:#f3f4f6;color:#374151;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:3px" title="{% if is_ru %}Просмотры{% else %}Baxış sayı{% endif %}">
-              {% include 'partials/ui_icon.html' with name='eye' %} {{ elan.baxish_sayi }}
+          <div class="elan-card-stats">
+            <span class="elan-stat-pill elan-stat-pill--views" title="{% if is_ru %}Просмотры{% else %}Baxış sayı{% endif %}">
+              {% include 'partials/ui_icon.html' with name='eye' %}
+              <b>{{ elan.baxish_sayi }}</b>
             </span>
-            <span style="background:#ecfdf5;color:#047857;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:3px;border:1px solid #a7f3d0" title="{% if is_ru %}Звонки{% else %}Zəng düyməsinə tıklama{% endif %}">
-              {% include 'partials/ui_icon.html' with name='phone' %} <b>{{ elan.zeng_sayi }}</b>
+            <span class="elan-stat-pill elan-stat-pill--calls" title="{% if is_ru %}Звонки{% else %}Zəng düyməsinə tıklama{% endif %}">
+              {% include 'partials/ui_icon.html' with name='phone' %}
+              <b>{{ elan.zeng_sayi }}</b>
             </span>
-            <span style="background:#f0fdf4;color:#15803d;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:3px;border:1px solid #bbf7d0" title="WhatsApp">
-              {% include 'partials/ui_icon.html' with name='whatsapp' %} <b>{{ elan.wp_sayi }}</b>
+            <span class="elan-stat-pill elan-stat-pill--wp" title="WhatsApp">
+              {% include 'partials/ui_icon.html' with name='whatsapp' %}
+              <b>{{ elan.wp_sayi }}</b>
             </span>
           </div>
           <div class="service-actions elan-card-actions">
@@ -277,24 +282,32 @@
           <span class="badge badge--red" style="position:absolute;top:8px;left:8px">{% if is_ru %}Срок истёк{% else %}Müddəti bitib{% endif %}</span>
         </div>
         <div class="service-info">
+          <div class="elan-card-top-row">
+            <span class="elan-card-id">#{{ elan.nomre }} · {% if is_ru %}{{ elan|ru_city }}{% else %}{{ elan.sheher }}{% endif %}</span>
+          </div>
           <h3>{% if is_ru %}{{ elan|ru_title }}{% else %}{{ elan.bashliq }}{% endif %}</h3>
-          <p class="service-price">{% if elan.qiymet %}{{ elan.qiymet|floatformat:'-2' }} AZN{% else %}{% if is_ru %}По договорённости{% else %}Razılaşma ilə{% endif %}{% endif %}</p>
+          <div class="elan-card-price-line">
+            <p class="service-price">{% if elan.qiymet %}{{ elan.qiymet|floatformat:'-2' }} AZN{% else %}{% if is_ru %}По договорённости{% else %}Razılaşma ilə{% endif %}{% endif %}</p>
+          </div>
           <!-- Tıklama Statistikası -->
-          <div style="display:flex;align-items:center;gap:5px;margin-bottom:8px;flex-wrap:wrap;font-size:11px">
-            <span style="background:#f3f4f6;color:#374151;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:3px" title="Baxış sayı">
-              {% include 'partials/ui_icon.html' with name='eye' %} {{ elan.baxish_sayi }}
+          <div class="elan-card-stats">
+            <span class="elan-stat-pill elan-stat-pill--views" title="Baxış sayı">
+              {% include 'partials/ui_icon.html' with name='eye' %}
+              <b>{{ elan.baxish_sayi }}</b>
             </span>
-            <span style="background:#ecfdf5;color:#047857;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:3px;border:1px solid #a7f3d0" title="Zəng düyməsinə tıklama">
-              {% include 'partials/ui_icon.html' with name='phone' %} <b>{{ elan.zeng_sayi }}</b>
+            <span class="elan-stat-pill elan-stat-pill--calls" title="Zəng düyməsinə tıklama">
+              {% include 'partials/ui_icon.html' with name='phone' %}
+              <b>{{ elan.zeng_sayi }}</b>
             </span>
-            <span style="background:#f0fdf4;color:#15803d;padding:2px 7px;border-radius:6px;display:inline-flex;align-items:center;gap:3px;border:1px solid #bbf7d0" title="WhatsApp">
-              {% include 'partials/ui_icon.html' with name='whatsapp' %} <b>{{ elan.wp_sayi }}</b>
+            <span class="elan-stat-pill elan-stat-pill--wp" title="WhatsApp">
+              {% include 'partials/ui_icon.html' with name='whatsapp' %}
+              <b>{{ elan.wp_sayi }}</b>
             </span>
           </div>
-          <div class="service-actions elan-card-actions" style="margin-top:8px">
-            <form method="post" action="{% url 'elan_aktivlesdir' elan.pk %}" style="flex:1;margin:0">
+          <div class="service-actions elan-card-actions">
+            <form method="post" action="{% url 'elan_aktivlesdir' elan.pk %}" style="flex:1;min-width:0;margin:0;display:flex">
               {% csrf_token %}
-              <button type="submit" class="btn btn-primary btn-block btn-sm" style="height:36px;border-radius:9px;font-weight:700">{% if is_ru %}Активировать снова{% else %}Yenidən aktivləşdir{% endif %}</button>
+              <button type="submit" class="btn-card-reklam" style="width:100%">{% if is_ru %}Активировать{% else %}Aktivləşdir{% endif %}</button>
             </form>
             <div class="card-dots-wrap">
               <button type="button" class="btn-card-dots" onclick="toggleCardDotsMenu(this, event)" aria-label="Seçimlər" title="Seçimlər">
@@ -470,39 +483,158 @@
 </div>
 
 <style>
-/* Card action buttons */
+/* Card layout & owner stats */
 #elanlarim .service-card,
 #bitmisler .service-card {
   overflow: visible !important;
+  display: flex !important;
+  flex-direction: column !important;
 }
 #elanlarim .service-info,
 #bitmisler .service-info {
-  padding: 6px 5px 5px;
+  padding: 8px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.elan-card-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+  min-width: 0;
+}
+.elan-card-id {
+  font-size: 10.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.elan-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.elan-status-pill--aktiv {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+.elan-status-pill--pending {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+#elanlarim .service-info h3,
+#bitmisler .service-info h3 {
+  font-size: 13px;
+  line-height: 1.3;
+  margin: 0 0 3px;
+}
+
+.elan-card-price-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 7px;
+}
+.elan-card-price-line .service-price {
+  margin: 0 !important;
+}
+.elan-vip-until {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #92400e;
+  background: #fef3c7;
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.elan-card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.elan-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 7px;
+  font-size: 11.5px;
+  line-height: 1;
+  white-space: nowrap;
+  min-width: 0;
+}
+.elan-stat-pill b {
+  font-weight: 700;
+}
+.elan-stat-pill .ui-icon {
+  width: 13px !important;
+  height: 13px !important;
+  flex-shrink: 0;
+}
+.elan-stat-pill--views {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+.elan-stat-pill--calls {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #bbf7d0;
+}
+.elan-stat-pill--wp {
+  background: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
 }
 
 .elan-card-actions {
   display: flex !important;
   align-items: center !important;
-  gap: 8px !important;
+  gap: 6px !important;
   width: 100% !important;
-  margin-top: 10px !important;
+  margin-top: auto !important;
   position: relative !important;
 }
 
 .elan-card-actions .btn-card-reklam,
 .btn-card-reklam {
   flex: 1;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 36px;
   height: 36px;
-  padding: 0 14px;
+  padding: 0 10px;
   border-radius: 9px;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background-color: #10a36c;
   background-image: none;
   color: #ffffff;
@@ -541,33 +673,84 @@
 }
 
 @media (max-width: 680px) {
+  #elanlarim .service-info,
+  #bitmisler .service-info {
+    padding: 6px 4px 4px;
+  }
+  .elan-card-top-row {
+    gap: 4px;
+    margin-bottom: 3px;
+  }
+  .elan-card-id {
+    font-size: 9.5px;
+  }
+  .elan-status-pill {
+    font-size: 8.5px;
+    padding: 1px 5px;
+  }
+  #elanlarim .service-info h3,
+  #bitmisler .service-info h3 {
+    font-size: 11.5px;
+    margin-bottom: 2px;
+  }
+  .elan-card-price-line {
+    margin-bottom: 5px;
+  }
+  .elan-card-price-line .service-price {
+    font-size: 12.5px;
+  }
+  .elan-vip-until {
+    font-size: 8.5px;
+    padding: 1px 4px;
+  }
+  .elan-card-stats {
+    gap: 3.5px;
+    margin-bottom: 6px;
+  }
+  .elan-stat-pill {
+    height: 23px;
+    padding: 0 2px;
+    border-radius: 6px;
+    font-size: 10.5px;
+    gap: 2.5px;
+  }
+  .elan-stat-pill .ui-icon {
+    width: 11.5px !important;
+    height: 11.5px !important;
+  }
   .elan-card-actions {
-    gap: 6px !important;
-    margin-top: 8px !important;
+    gap: 5px !important;
   }
   .elan-card-actions .btn-card-reklam {
-    min-height: 34px;
-    height: 34px;
-    padding: 0 8px;
-    font-size: 12px;
-    border-radius: 8px;
-    gap: 5px;
+    min-height: 32px;
+    height: 32px;
+    padding: 0 6px;
+    font-size: 11.5px;
+    border-radius: 7px;
+    gap: 4px;
+  }
+  .elan-card-actions .btn-card-reklam svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
   }
   .elan-card-actions .btn-card-dots {
-    width: 34px;
-    height: 34px;
-    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
   }
 }
 
 .card-dots-wrap {
   position: relative;
   display: inline-flex;
+  flex-shrink: 0;
 }
 
 .btn-card-dots {
   width: 36px;
   height: 36px;
+  flex-shrink: 0;
   border-radius: 9px;
   border: 1.5px solid #dce8e2;
   background: #ffffff;

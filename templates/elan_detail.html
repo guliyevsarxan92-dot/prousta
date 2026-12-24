@@ -75,22 +75,23 @@
             {% endif %}
           </div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid #e5ebe9;flex-wrap:wrap;font-size:12px">
+        <div style="display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid #e5ebe9;flex-wrap:wrap;font-size:12px">
           <span style="color:var(--muted);font-weight:600">Statistika:</span>
           {% if elan.ireli_cekildi %}
           <span style="background:#f0fdf4;color:#047857;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;border:1px solid #a7f3d0">
             🚀 İrəli çəkilib: <b>{{ elan.ireli_cekildi|date:"d.m.Y H:i" }}</b>
           </span>
           {% endif %}
-          <span style="background:#f3f4f6;color:#374151;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px">
-            {% include 'partials/ui_icon.html' with name='eye' %} <b>{{ elan.baxish_sayi }}</b> baxış
+          <span style="background:#f8fafc;color:#334155;height:26px;padding:0 9px;border-radius:7px;display:inline-flex;align-items:center;gap:4px;border:1px solid #e2e8f0" title="Baxış sayı">
+            {% include 'partials/ui_icon.html' with name='eye' class='owner-stat-ico' %} <b>{{ elan.baxish_sayi }}</b>
           </span>
-          <span style="background:#ecfdf5;color:#047857;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;border:1px solid #a7f3d0" title="Zəng kliklənməsi">
-            {% include 'partials/ui_icon.html' with name='phone' %} <b>{{ elan.zeng_sayi }}</b>
+          <span style="background:#ecfdf5;color:#047857;height:26px;padding:0 9px;border-radius:7px;display:inline-flex;align-items:center;gap:4px;border:1px solid #bbf7d0" title="Zəng kliklənməsi">
+            {% include 'partials/ui_icon.html' with name='phone' class='owner-stat-ico' %} <b>{{ elan.zeng_sayi }}</b>
           </span>
-          <span style="background:#f0fdf4;color:#15803d;padding:3px 8px;border-radius:6px;display:inline-flex;align-items:center;gap:4px;border:1px solid #bbf7d0" title="WhatsApp kliklənməsi">
-            {% include 'partials/ui_icon.html' with name='whatsapp' %} <b>{{ elan.wp_sayi }}</b>
+          <span style="background:#f0fdf4;color:#15803d;height:26px;padding:0 9px;border-radius:7px;display:inline-flex;align-items:center;gap:4px;border:1px solid #bbf7d0" title="WhatsApp kliklənməsi">
+            {% include 'partials/ui_icon.html' with name='whatsapp' class='owner-stat-ico' %} <b>{{ elan.wp_sayi }}</b>
           </span>
+          <style>.owner-stat-ico{width:14px!important;height:14px!important;flex-shrink:0}</style>
         </div>
       </div>
       {% endif %}
