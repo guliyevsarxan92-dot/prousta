@@ -535,7 +535,7 @@ def build_metadata(context):
                     provider_node['jobTitle'] = job_title
                 exp_part = f' ({profile.tecrube_ili} il təcrübə)' if getattr(profile, 'tecrube_ili', None) else ''
                 provider_node['description'] = (
-                    f'Prousta.az tərəfindən texniki sorğu və təcrübə yoxlamasından keçmiş təsdiqlənmiş peşəkar usta{exp_part}.'
+                    f'Prousta.az platformasında tam texniki yoxlamadan keçmiş, texniki bilikləri master səviyyəsində təsdiqlənmiş peşəkar usta{exp_part}.'
                 )
             service['provider'] = provider_node
         if ad.kategori:
@@ -582,7 +582,7 @@ def build_metadata(context):
         exp_part = f' ({sahib_profil.tecrube_ili} il iş təcrübəsi)' if getattr(sahib_profil, 'tecrube_ili', None) else ''
         person_node['description'] = (
             getattr(sahib_profil, 'tesdiq_qeydi', '')
-            or f'Prousta.az platformasında texniki diaqnostika, təhlükəsizlik və xidmət standartları yoxlamasından keçmiş təsdiqlənmiş usta{exp_part}.'
+            or f'Prousta.az platformasında tam texniki yoxlamadan keçmiş; diaqnostika, peşəkar alətlər və təhlükəsizlik üzrə texniki bilikləri master səviyyəsində təsdiqlənmiş peşəkar usta{exp_part}.'
         )
         webpage['mainEntity'] = {'@id': person_id}
         extra.append(person_node)

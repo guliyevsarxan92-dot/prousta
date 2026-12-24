@@ -63,7 +63,7 @@ def llms_response(request):
             '- Prousta.az elanları təqdim edən platformadır; xidmətin faktiki icraçısı elan sahibidir.',
             '- Qiymət, ərazi və iş təsviri elan sahibi tərəfindən verilir. Yekun qiymət, gəliş vaxtı və zəmanət şərtləri onunla ayrıca razılaşdırılır.',
             '- VIP nişanı ödənişli göstərim xidmətidir; ixtisas, sertifikat və ya iş keyfiyyətinin təsdiqi deyil.',
-            '- Mavi Tik (Təsdiqlənmiş Peşəkar Usta) nişanı ödənişli deyil: ustanın texniki diaqnostika, peşəkar alət/təhlükəsizlik və qiymət/zəmanət suallarına verdiyi cavabların admin tərəfindən yoxlanılıb təsdiq edildiyini bildirir.',
+            '- Mavi Tik (Təsdiqlənmiş Peşəkar Usta) nişanı ustanın tam texniki yoxlamadan keçdiyini və diaqnostika, peşəkar alətlər, təhlükəsizlik üzrə texniki biliklərinin master səviyyəsində təsdiqləndiyini bildirir.',
             '- Lokal səhifələrdə digər ərazilərin elanları da göstərilə bilər. Xidmətin konkret ünvana göstəriləcəyini elan sahibi ilə dəqiqləşdirmək lazımdır.', '',
             '## Əsas səhifələr',
             f'- [Elanlar]({SITE_URL}/elanlar/)',
