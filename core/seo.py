@@ -78,6 +78,7 @@ def resolve_ui_lang(request):
 
 
 def seo_context(request):
+    CanonicalHostMiddleware._record_landing_attribution(request)
     path = request.path
     page = _page_number(request)
     params = {key for key, value in request.GET.items() if value.strip()}
@@ -166,6 +167,44 @@ class CanonicalHostMiddleware:
 
     def __init__(self, get_response):
         self.get_response = get_response
+
+    @staticmethod
+    def _record_landing_attribution(request):
+        if request.method != 'GET' or not hasattr(request, 'session'):
+            return
+        path = request.path or '/'
+        if path.startswith(('/static/', '/media/', '/admin/', '/api/', '/health/', '/sitemap', '/robots.txt', '/llms.txt')):
+            return
+        if path.startswith('/elan/') and '/klik/' in path:
+            return
+        has_gclid = bool(request.GET.get('gclid'))
+        utm_source = (request.GET.get('utm_source') or '').strip()[:100]
+        if request.session.get('seo_landing_page') and not (has_gclid or utm_source):
+            return
+        from urllib.parse import urlsplit
+        ref = request.META.get('HTTP_REFERER', '')
+        ref_host = ''
+        if ref:
+            try:
+                ref_host = (urlsplit(ref).hostname or '').lower()[:150]
+            except Exception:
+                ref_host = ''
+        if has_gclid or utm_source.lower() in ('google_ads', 'adwords', 'ppc'):
+            source_type = 'google_ads'
+        elif any(ai in ref_host for ai in ('chatgpt.com', 'openai.com', 'perplexity.ai', 'claude.ai', 'gemini.google.com', 'copilot.microsoft.com')) or utm_source.lower() in ('chatgpt.com', 'perplexity'):
+            source_type = 'ai_search'
+        elif 'google.' in ref_host:
+            source_type = 'google_organic'
+        elif any(soc in ref_host for soc in ('instagram.', 'facebook.', 'fb.', 'tiktok.', 'youtube.', 't.me', 'whatsapp.')):
+            source_type = 'social'
+        elif not ref_host or ref_host == CANONICAL_HOST or ref_host.endswith('.' + CANONICAL_HOST):
+            source_type = 'direct'
+        else:
+            source_type = 'other'
+        request.session['seo_landing_page'] = path[:300]
+        request.session['seo_referrer_host'] = ref_host
+        request.session['seo_source_type'] = source_type
+        request.session['seo_utm_source'] = utm_source
 
     def __call__(self, request):
         if request.path.startswith('/api/'):

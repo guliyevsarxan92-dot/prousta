@@ -674,3 +674,19 @@ class SeoGeoTests(TestCase):
         self.assertIsNotNone(msg)
         self.assertIn('20.00 AZN', msg.metn)
         self.assertIn('Test nəticəsi yetərli deyil.', msg.metn)
+
+    def test_conversion_attribution_tracks_google_landing_page_and_call_click(self):
+        from core.models import ElanKlikHadisesi
+
+        self.client.get(
+            '/problemler/seo-geo-guide/',
+            HTTP_REFERER='https://www.google.com/search?q=kombi+ustasi',
+            HTTP_USER_AGENT='Mozilla/5.0',
+        )
+        resp = self.client.post(f'/elan/{self.local.pk}/klik/zeng/', HTTP_USER_AGENT='Mozilla/5.0')
+        self.assertEqual(resp.status_code, 200)
+        ev = ElanKlikHadisesi.objects.filter(elan=self.local, nov='zeng').order_by('-id').first()
+        self.assertIsNotNone(ev)
+        self.assertEqual(ev.source_type, 'google_organic')
+        self.assertEqual(ev.landing_page, '/problemler/seo-geo-guide/')
+        self.assertEqual(ev.referrer_host, 'www.google.com')

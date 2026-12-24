@@ -392,6 +392,38 @@ class UstaTesdiqMuracieti(models.Model):
         verbose_name_plural = 'Usta Təsdiq Müraciətləri (Mavi Tik)'
 
 
+class ElanKlikHadisesi(models.Model):
+    """Hansı Google/AI səhifəsinin və ya mənbənin real Zəng/WhatsApp klikini gətirdiyini ölçür."""
+    NOV_CHOICES = [
+        ('zeng', 'Zəng'),
+        ('wp', 'WhatsApp'),
+    ]
+    SOURCE_CHOICES = [
+        ('google_organic', 'Google Organic'),
+        ('google_ads', 'Google Ads'),
+        ('ai_search', 'AI Axtarış (ChatGPT/Perplexity/Gemini)'),
+        ('social', 'Sosial Şəbəkə'),
+        ('direct', 'Birbaşa / Daxili'),
+        ('other', 'Digər'),
+    ]
+
+    elan = models.ForeignKey(Elan, on_delete=models.CASCADE, related_name='klik_hadiseleri')
+    nov = models.CharField('Klik növü', max_length=10, choices=NOV_CHOICES, db_index=True)
+    landing_page = models.CharField('İlk giriş səhifəsi', max_length=300, blank=True, db_index=True)
+    referrer_host = models.CharField('Referrer', max_length=150, blank=True)
+    source_type = models.CharField('Mənbə', max_length=20, choices=SOURCE_CHOICES, default='direct', db_index=True)
+    utm_source = models.CharField('UTM Source', max_length=100, blank=True)
+    yaradildi = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    def __str__(self):
+        return f'#{self.elan_id} {self.get_nov_display()} ({self.source_type}: {self.landing_page or "/"})'
+
+    class Meta:
+        ordering = ['-yaradildi']
+        verbose_name = 'Konversiya (Zəng / WhatsApp)'
+        verbose_name_plural = 'Konversiyalar (Zəng / WhatsApp)'
+
+
 class Favorit(models.Model):
     istifadeci = models.ForeignKey(User, on_delete=models.CASCADE, related_name='favoritler')
     elan = models.ForeignKey(Elan, on_delete=models.CASCADE, related_name='favoritler')

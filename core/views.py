@@ -644,10 +644,25 @@ def elan_klik_artir(request, pk, nov):
         cache_key = f"elan_click_{nov}_{pk}_{ip}"
         if not cache.get(cache_key):
             cache.set(cache_key, 1, 1800)
-            if nov == 'zeng':
+            norm_nov = 'zeng' if nov == 'zeng' else ('wp' if nov in ('wp', 'whatsapp') else '')
+            if norm_nov == 'zeng':
                 Elan.objects.filter(pk=pk).update(zeng_sayi=F('zeng_sayi') + 1)
-            elif nov in ('wp', 'whatsapp'):
+            elif norm_nov == 'wp':
                 Elan.objects.filter(pk=pk).update(wp_sayi=F('wp_sayi') + 1)
+            if norm_nov:
+                try:
+                    from .models import ElanKlikHadisesi
+                    sess = getattr(request, 'session', {})
+                    ElanKlikHadisesi.objects.create(
+                        elan_id=pk,
+                        nov=norm_nov,
+                        landing_page=(sess.get('seo_landing_page') or '')[:300],
+                        referrer_host=(sess.get('seo_referrer_host') or '')[:150],
+                        source_type=sess.get('seo_source_type') or 'direct',
+                        utm_source=(sess.get('seo_utm_source') or '')[:100],
+                    )
+                except Exception:
+                    pass
         return JsonResponse({'status': 'ok'})
     return JsonResponse({'status': 'invalid'}, status=400)
 

@@ -50,6 +50,7 @@ from .models import (
     Bloklama,
     GoogleReklamKlik,
     UstaTesdiqMuracieti,
+    ElanKlikHadisesi,
 )
 
 
@@ -1195,6 +1196,46 @@ class UstaTesdiqMuracietiAdmin(ModelAdmin):
                 muraciet.save()
                 count += 1
         self.message_user(request, f'{count} müraciət rədd edildi, 20 AZN balanslarına qaytarıldı və ustalara mesaj göndərildi.')
+
+
+@admin.register(ElanKlikHadisesi)
+class ElanKlikHadisesiAdmin(ModelAdmin):
+    list_display = ['id', 'nov_badge', 'elan_link', 'source_badge', 'landing_page', 'referrer_host', 'yaradildi']
+    list_filter = ['nov', 'source_type', 'yaradildi']
+    search_fields = ['landing_page', 'referrer_host', 'utm_source', 'elan__bashliq', 'elan__nomre']
+    readonly_fields = ['elan', 'nov', 'landing_page', 'referrer_host', 'source_type', 'utm_source', 'yaradildi']
+    ordering = ['-yaradildi']
+    list_per_page = 40
+
+    def has_add_permission(self, request):
+        return False
+
+    def nov_badge(self, obj):
+        if obj.nov == 'zeng':
+            return format_html('<span style="background:#dcfce7;color:#15803d;padding:2px 8px;border-radius:999px;font-weight:700;font-size:12px;">📞 Zəng</span>')
+        return format_html('<span style="background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:999px;font-weight:700;font-size:12px;">💬 WhatsApp</span>')
+    nov_badge.short_description = 'Növ'
+
+    def source_badge(self, obj):
+        colors = {
+            'google_organic': ('#dcfce7', '#166534'),
+            'google_ads': ('#fef3c7', '#b45309'),
+            'ai_search': ('#e0f2fe', '#0369a1'),
+            'social': ('#fae8ff', '#86198f'),
+            'direct': ('#f1f5f9', '#475569'),
+            'other': ('#f1f5f9', '#475569'),
+        }
+        bg, fg = colors.get(obj.source_type, ('#f1f5f9', '#475569'))
+        return format_html(
+            '<span style="background:{};color:{};padding:2px 8px;border-radius:999px;font-weight:700;font-size:11.5px;">{}</span>',
+            bg, fg, obj.get_source_type_display(),
+        )
+    source_badge.short_description = 'Mənbə'
+
+    def elan_link(self, obj):
+        url = reverse('admin:core_elan_change', args=[obj.elan_id])
+        return format_html('<a href="{}" class="font-semibold text-primary-600 hover:underline">#{} {}</a>', url, obj.elan_id, obj.elan.bashliq[:40])
+    elan_link.short_description = 'Elan'
 
 
 # ==============================================================================
