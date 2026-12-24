@@ -15,6 +15,10 @@
       nav.classList.toggle('is-scrolled', scrollY > 6);
     }
 
+    if (window.innerWidth < 1200) {
+      return;
+    }
+
     var topVal = 84;
     if (nav) {
       var navBottom = nav.getBoundingClientRect().bottom;
@@ -90,7 +94,7 @@
     if (hamburger) { hamburger.classList.remove('aktiv'); hamburger.setAttribute('aria-expanded', 'false'); }
     if (overlay) overlay.classList.remove('aktiv');
     document.body.style.overflow = '';
-  });
+  }, { passive: true });
 
   document.addEventListener('keydown', function (event) {
     var button = document.getElementById('hamburger');

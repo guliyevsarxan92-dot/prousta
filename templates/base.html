@@ -23,6 +23,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'css/logo.css' %}">
 <link rel="stylesheet" href="{% static 'css/prousta.css' %}?v=3.5">
+<script>
+window.toggleMenu=function(el){
+  if(!el)return;
+  el.classList.toggle('aktiv');
+  var m=document.getElementById('mobilMenu'),o=document.getElementById('mobilMenuOverlay');
+  var open=m&&m.classList.toggle('aktiv');
+  if(o)o.classList.toggle('aktiv',open);
+  document.body.style.overflow=open?'hidden':'';
+  el.setAttribute('aria-expanded',String(Boolean(open)));
+  el.setAttribute('aria-label',open?'Menyunu bağla':'Menyunu aç');
+};
+</script>
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=AW-18379438131"></script>
 <script>
@@ -31,6 +43,17 @@
   gtag('js', new Date());
 
   gtag('config', 'AW-18379438131');
+  gtag('config', 'AW-18596135188');
+  document.addEventListener('click', function(e) {
+    var link = e.target.closest('a[href^="tel:"], a[href*="wa.me"], a[href*="whatsapp.com"]');
+    if (link && typeof gtag === 'function') {
+      gtag('event', 'conversion', {
+        'send_to': 'AW-18596135188/pz4YCNm5-8QdEJSCqqNF',
+        'value': 1.0,
+        'currency': 'USD'
+      });
+    }
+  });
 </script>
 
 <!-- Meta Pixel Code -->
