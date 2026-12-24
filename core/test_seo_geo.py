@@ -575,21 +575,44 @@ class SeoGeoTests(TestCase):
         self.assertEqual(unverified_resp.status_code, 200)
         self.assertEqual(meta(unverified_resp, 'robots'), 'noindex, follow')
 
-        # 3. Master submits verification application (Mavi Tik) via /profil/tesdiq/
+        # 3. Master submits 10-question A/B/C quiz via /profil/tesdiq/ (requires 20 AZN balance)
+        from decimal import Decimal
+        import json
+        from core.verification_quiz import get_quiz_for_category
+
         self.client.force_login(self.owner)
+        # Without 20 AZN balance, no deduction happens
+        insufficient = self.client.post('/profil/tesdiq/', {
+            'tam_ad': 'Əli Məmmədov',
+            'telefon': '501234567',
+            'esas_kateqoriya': str(self.category.pk),
+            'tecrube_ili': '8',
+            'quiz_answers': '{}',
+            'quiz_duration_sec': '45',
+        })
+        self.assertEqual(insufficient.status_code, 200)
+        self.assertFalse(UstaTesdiqMuracieti.objects.filter(istifadeci=self.owner).exists())
+
+        # Top up 25 AZN and submit 10/10 answers
+        Profil.objects.filter(istifadeci=self.owner).update(balans=Decimal('25.00'))
+        qs = get_quiz_for_category(self.category.slug)
+        answers = {q['id']: q['correct'] for q in qs}
         app_resp = self.client.post('/profil/tesdiq/', {
             'tam_ad': 'Əli Məmmədov',
             'telefon': '501234567',
             'esas_kateqoriya': str(self.category.pk),
             'tecrube_ili': '8',
-            'cavab_diaqnostika': 'Kombi təzyiqi düşəndə genişlənmə çənini manometrlə yoxlayıram və 0.8-1.0 bar hava vururam.',
-            'cavab_tehlukesizlik': 'Qaz detektoru, rəqəmsal multimetr və manometr istifadə edirəm, işə başlamazdan əvvəl qazı bağlayıram.',
-            'cavab_zemanet': 'İşçilik və hissə qiymətini əvvəlcədən razılaşdırıram, görülən işə 6 ay zəmanət verirəm.',
-            'sertifikat_ve_portfel': 'Baxi və Immergas üzrə 8 il təcrübə.',
+            'quiz_answers': json.dumps(answers),
+            'quiz_duration_sec': '62',
         })
         self.assertEqual(app_resp.status_code, 302)
         muraciet = UstaTesdiqMuracieti.objects.get(istifadeci=self.owner)
         self.assertEqual(muraciet.status, 'gozlemede')
+        self.assertEqual(muraciet.quiz_score, 10)
+        self.assertEqual(muraciet.quiz_total, 10)
+        self.assertEqual(muraciet.quiz_duration_sec, 62)
+        self.assertTrue(muraciet.odenis_edildi)
+        self.assertEqual(Profil.objects.get(istifadeci=self.owner).balans, Decimal('5.00'))
 
         # 4. Admin approves application -> Profil.tesdiqlenmis becomes True
         muraciet.status = 'tesdiq_edildi'

@@ -290,16 +290,27 @@ class UstaTesdiqMuracieti(models.Model):
     tecrube_ili = models.PositiveSmallIntegerField('İş təcrübəsi (il)', default=1)
     cavab_diaqnostika = models.TextField(
         '1. Texniki diaqnostika və həll üsulu',
+        blank=True,
+        default='',
         help_text='Öz sahənizdə çətin və ya tez-tez səhv diaqnoz qoyulan nasazlığı necə yoxlayıb həll edirsiniz?',
     )
     cavab_tehlukesizlik = models.TextField(
         '2. Peşəkar alətlər və təhlükəsizlik',
+        blank=True,
+        default='',
         help_text='Hansı ölçü/diaqnostika alətlərindən istifadə edirsiniz və təhlükəsizlik qaydasını necə qoruyursunuz?',
     )
     cavab_zemanet = models.TextField(
         '3. Qiymət şəffaflığı və zəmanət şərti',
+        blank=True,
+        default='',
         help_text='İşçilik və hissə qiymətini müştəri ilə işdən əvvəl necə razılaşdırırsınız və hansı zəmanəti verirsiniz?',
     )
+    quiz_score = models.PositiveSmallIntegerField('Test nəticəsi (düzgün)', default=0)
+    quiz_total = models.PositiveSmallIntegerField('Ümumi sual sayı', default=10)
+    quiz_duration_sec = models.PositiveSmallIntegerField('Sərf olunan vaxt (san)', default=0)
+    quiz_answers = models.JSONField('Test cavabları', default=dict, blank=True)
+    odenis_edildi = models.BooleanField('20 AZN ödəniş edilib', default=False)
     sertifikat_ve_portfel = models.TextField(
         'Əlavə məlumat (sertifikat, peşə təhsili, iş təcrübəsi)',
         blank=True,
@@ -422,6 +433,7 @@ class Odenis(models.Model):
         ('super_vip', 'Super VIP Elan'),
         ('balans', 'Balans Artırma'),
         ('ireli_cek', 'İrəli Çəkmə'),
+        ('mavi_tik', 'Mavi Tik (Peşəkar Usta Təsdiqi)'),
     ]
     METOD = [
         ('birbank', 'Birbank / Bank kartı'),

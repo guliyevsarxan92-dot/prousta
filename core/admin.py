@@ -119,6 +119,9 @@ def admin_pending_notifications_api(request):
                 'id': latest_tesdiq.id,
                 'name': latest_tesdiq.tam_ad,
                 'user': latest_tesdiq.istifadeci.username,
+                'score': f'{latest_tesdiq.quiz_score}/{latest_tesdiq.quiz_total}',
+                'duration_sec': latest_tesdiq.quiz_duration_sec,
+                'paid': latest_tesdiq.odenis_edildi,
                 'url': reverse('admin:core_ustatesdiqmuracieti_change', args=[latest_tesdiq.id]),
             }
 
@@ -1114,25 +1117,36 @@ class UstaTesdiqMuracietiAdmin(ModelAdmin):
         'istifadeci',
         'telefon',
         'esas_kateqoriya',
-        'tecrube_ili',
+        'quiz_result_badge',
+        'odenis_edildi',
         'status_badge',
         'yaradildi',
     ]
-    list_filter = ['status', 'esas_kateqoriya']
-    search_fields = ['tam_ad', 'telefon', 'istifadeci__username', 'cavab_diaqnostika', 'cavab_tehlukesizlik', 'cavab_zemanet']
-    readonly_fields = ['yaradildi', 'yenilendi']
+    list_filter = ['status', 'odenis_edildi', 'esas_kateqoriya']
+    search_fields = ['tam_ad', 'telefon', 'istifadeci__username']
+    readonly_fields = ['quiz_score', 'quiz_total', 'quiz_duration_sec', 'quiz_answers', 'odenis_edildi', 'yaradildi', 'yenilendi']
     actions = ['tesdiq_et_mavi_tik', 'redd_et_muraciet']
     fieldsets = (
         ('Usta Məlumatları', {
             'fields': (('istifadeci', 'tam_ad'), ('telefon', 'esas_kateqoriya', 'tecrube_ili')),
         }),
-        ('Peşəkar Yoxlama Suallarına Cavablar', {
-            'fields': ('cavab_diaqnostika', 'cavab_tehlukesizlik', 'cavab_zemanet', 'sertifikat_ve_portfel'),
+        ('10 Suallıq Texniki İmtahan Nəticəsi (2 Dəqiqə)', {
+            'fields': (('quiz_score', 'quiz_total', 'quiz_duration_sec', 'odenis_edildi'), 'quiz_answers'),
         }),
         ('Admin Qərarı (Mavi Tik)', {
             'fields': (('status', 'yoxlayan'), 'admin_qeydi', ('yaradildi', 'yenilendi')),
         }),
     )
+
+    def quiz_result_badge(self, obj):
+        ok = obj.quiz_score >= 7
+        bg = '#dcfce7' if ok else '#fee2e2'
+        fg = '#15803d' if ok else '#b91c1c'
+        return format_html(
+            '<span style="background:{};color:{};padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px;">{}/{} ({} san)</span>',
+            bg, fg, obj.quiz_score, obj.quiz_total, obj.quiz_duration_sec,
+        )
+    quiz_result_badge.short_description = 'İmtahan'
 
     def status_badge(self, obj):
         colors = {
