@@ -1185,10 +1185,16 @@ class UstaTesdiqMuracietiAdmin(ModelAdmin):
             count += 1
         self.message_user(request, f'{count} ustanın müraciəti təsdiqləndi və profillərinə Mavi Tik əlavə edildi.')
 
-    @action(description='✕ Seçilmiş müraciətləri RƏDD ET')
+    @action(description='✕ Seçilmiş müraciətləri RƏDD ET (20 AZN geri qaytarılır və mesaj göndərilir)')
     def redd_et_muraciet(self, request, queryset):
-        count = queryset.update(status='redd_edildi', yoxlayan=request.user, yenilendi=timezone.now())
-        self.message_user(request, f'{count} müraciət rədd edildi.')
+        count = 0
+        for muraciet in queryset.select_related('istifadeci'):
+            if muraciet.status != 'redd_edildi':
+                muraciet.status = 'redd_edildi'
+                muraciet.yoxlayan = request.user
+                muraciet.save()
+                count += 1
+        self.message_user(request, f'{count} müraciət rədd edildi, 20 AZN balanslarına qaytarıldı və ustalara mesaj göndərildi.')
 
 
 # ==============================================================================

@@ -646,6 +646,31 @@ class SeoGeoTests(TestCase):
             bashliq='Adi usta elanı', acaqlama='Bakı', sheher='Bakı', status='aktiv',
         )
         cat_resp = self.client.get(f'/xidmet/{self.category.slug}/')
-        self.assertContains(cat_resp, 'Təsdiqlənmiş Usta')
+        self.assertContains(cat_resp, 'aria-label="Təsdiqlənmiş usta"')
         cards = list(cat_resp.context['elanlar'])
         self.assertEqual(cards[0].istifadeci_id, self.owner.pk)
+
+        # 7. Rejecting a paid Mavi Tik application refunds 20 AZN to balance and sends a Mesaj
+        from core.models import Mesaj
+        Profil.objects.filter(istifadeci=other).update(balans=Decimal('30.00'))
+        self.client.force_login(other)
+        self.client.post('/profil/tesdiq/', {
+            'tam_ad': 'Rədd Edilən Usta',
+            'telefon': '501234568',
+            'esas_kateqoriya': str(self.category.pk),
+            'tecrube_ili': '2',
+            'quiz_answers': '{}',
+            'quiz_duration_sec': '20',
+        })
+        self.assertEqual(Profil.objects.get(istifadeci=other).balans, Decimal('10.00'))
+        rej_req = UstaTesdiqMuracieti.objects.get(istifadeci=other)
+        rej_req.status = 'redd_edildi'
+        rej_req.admin_qeydi = 'Test nəticəsi yetərli deyil.'
+        rej_req.save()
+        rej_req.refresh_from_db()
+        self.assertFalse(rej_req.odenis_edildi)
+        self.assertEqual(Profil.objects.get(istifadeci=other).balans, Decimal('30.00'))
+        msg = Mesaj.objects.filter(alici=other).order_by('-id').first()
+        self.assertIsNotNone(msg)
+        self.assertIn('20.00 AZN', msg.metn)
+        self.assertIn('Test nəticəsi yetərli deyil.', msg.metn)

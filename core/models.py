@@ -344,10 +344,44 @@ class UstaTesdiqMuracieti(models.Model):
             profil.telefon = self.telefon[:20]
         profil.save()
 
+    def refund_and_notify_rejection(self, admin_user=None):
+        from django.db import transaction
+
+        with transaction.atomic():
+            if self.odenis_edildi:
+                profil, _ = Profil.objects.get_or_create(istifadeci=self.istifadeci)
+                locked_profil = Profil.objects.select_for_update().get(pk=profil.pk)
+                locked_profil.balans += Decimal('20.00')
+                locked_profil.save(update_fields=['balans'])
+                UstaTesdiqMuracieti.objects.filter(pk=self.pk).update(odenis_edildi=False)
+                self.odenis_edildi = False
+
+            sender = admin_user or self.yoxlayan
+            if sender is None or sender.pk == self.istifadeci_id:
+                sender = User.objects.filter(is_superuser=True).exclude(pk=self.istifadeci_id).order_by('pk').first() or self.istifadeci
+
+            reason = (self.admin_qeydi or '').strip()
+            reason_line = f'\n\nSəbəb / Qeyd: {reason}' if reason else ''
+            Mesaj.objects.create(
+                gonderici=sender,
+                alici=self.istifadeci,
+                metn=(
+                    'Mavi Tik (Təsdiqlənmiş Peşəkar Usta) imtahanı üzrə müraciətiniz hazırkı mərhələdə təsdiqlənmədi. '
+                    'Ödədiyiniz 20.00 AZN məbləğ dərhal balansınıza geri qaytarıldı.'
+                    f'{reason_line}\n\n'
+                    'Məlumatlarınızı yeniləyib yenidən müraciət edə bilərsiniz.'
+                ),
+            )
+
     def save(self, *args, **kwargs):
+        prev_status = None
+        if self.pk:
+            prev_status = UstaTesdiqMuracieti.objects.filter(pk=self.pk).values_list('status', flat=True).first()
         super().save(*args, **kwargs)
         if self.status == 'tesdiq_edildi':
             self.apply_approval_to_profile()
+        elif self.status == 'redd_edildi' and prev_status != 'redd_edildi':
+            self.refund_and_notify_rejection(admin_user=self.yoxlayan)
 
     def __str__(self):
         return f'{self.tam_ad} ({self.istifadeci.username}) — {self.get_status_display()}'
