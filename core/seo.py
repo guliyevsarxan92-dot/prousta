@@ -20,7 +20,7 @@ PUBLIC_VIEWS = {
     'index', 'elan_siyahi', 'xidmet_detail', 'xidmet_lokasiya_detail', 'elan_detail',
     'istifadeci_profil',
     'problemler_siyahi', 'problem_detail', 'haqqimizda', 'gizlilik',
-    'istifade_sertleri', 'mobil_app',
+    'istifade_sertleri',
     'ru_index', 'ru_elan_siyahi', 'ru_xidmet_detail', 'ru_xidmet_lokasiya_detail', 'ru_elan_detail', 'ru_haqqimizda',
 }
 

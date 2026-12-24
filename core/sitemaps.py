@@ -128,7 +128,7 @@ class StatikSitemap(PublicSitemap):
     priority = 0.4
 
     def items(self):
-        return ['elan_siyahi', 'haqqimizda', 'mobil_app', 'problemler_siyahi', 'gizlilik', 'istifade_sertleri']
+        return ['elan_siyahi', 'haqqimizda', 'problemler_siyahi', 'gizlilik', 'istifade_sertleri']
 
     def location(self, item):
         return reverse(item)

@@ -1299,9 +1299,6 @@ def haqqimizda(request, lang='az'):
     is_ru = (lang == 'ru')
     return render(request, 'ru/haqqimizda.html' if is_ru else 'haqqimizda.html', {'is_ru': is_ru})
 
-def mobil_app(request):
-    return render(request, 'mobil_app.html')
-
 @login_required
 def profil_foto_crop(request):
     return render(request, 'profil_foto_crop.html')

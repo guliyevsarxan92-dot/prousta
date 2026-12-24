@@ -31,7 +31,6 @@ STATIC_PAGES = {
                   'Prousta.az platformasının necə işlədiyini, xidmət elanlarını necə müqayisə etməyi və usta ilə vasitəçisiz əlaqə saxlamağı öyrənin.'),
     'gizlilik': ('Məxfilik siyasəti | Prousta.az', 'Prousta.az platformasında şəxsi məlumatların emalı və məxfiliyə dair qaydalar.'),
     'istifade_sertleri': ('İstifadə şərtləri | Prousta.az', 'Prousta.az platformasından istifadə, elan yerləşdirmə və xidmətlə bağlı şərtlər.'),
-    'mobil_app': ('Prousta.az Mobil Tətbiqi — Usta Tap', 'Prousta.az mobil tətbiqi ilə usta elanlarını axtarın və icraçılarla birbaşa əlaqə saxlayın.'),
 }
 
 STATIC_PAGES_RU = {
