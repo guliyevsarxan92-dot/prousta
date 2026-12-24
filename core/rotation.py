@@ -8,10 +8,10 @@ def apply_fair_rotation(qs, seed):
     """
     Ədalətli göstərim / rotasiya sistemi:
     1. Əgər 'is_local' qeyd edilibsə, həmin əraziyə uyğun elanlar ən öndə
-    2. Super VIP (vip_siralama=2) ən öndə
-    3. VIP (vip_siralama=1) növbəti
-    4. Normal elanlar (vip_siralama=0) sonra
-    Hər status daxilində elanlar seed əsasında psövdo-təsadüfi (MD5 hash)
+    2. Ödənişli Super VIP və VIP elanlar öndə
+    3. Təsdiqlənmiş Peşəkar Ustaların (Mavi Tik) elanları adi elanlardan öndə
+    4. Normal elanlar sonra
+    Hər qrup daxilində elanlar seed əsasında psövdo-təsadüfi (MD5 hash)
     ədalətli rotasiya ilə paylanır.
     """
     seed = str(seed)[:64]
@@ -19,10 +19,18 @@ def apply_fair_rotation(qs, seed):
     order_fields = []
     if has_local:
         order_fields.append(F('is_local').desc())
-    qs = qs.alias(_effective_vip_rank=Case(
-        When(vip_status__in=['vip', 'super_vip'], vip_bitis__gt=timezone.now(), then=Value(1)),
-        default=Value(0), output_field=IntegerField()))
+    qs = qs.alias(
+        _effective_vip_rank=Case(
+            When(vip_status__in=['vip', 'super_vip'], vip_bitis__gt=timezone.now(), then=Value(1)),
+            default=Value(0), output_field=IntegerField(),
+        ),
+        _verified_master_rank=Case(
+            When(istifadeci__profil__tesdiqlenmis=True, then=Value(1)),
+            default=Value(0), output_field=IntegerField(),
+        ),
+    )
     order_fields.append(F('_effective_vip_rank').desc())
+    order_fields.append(F('_verified_master_rank').desc())
 
     if connection.vendor == 'postgresql':
         return qs.annotate(

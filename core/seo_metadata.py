@@ -189,6 +189,7 @@ def build_metadata(context):
     category = context.get('aktiv_kategori')
     ad = context.get('elan')
     article = context.get('problem')
+    sahib = context.get('sahib')
     location = context.get('lokasiya_melumat')
     topic = context.get('priority_service') if context.get('topic_category') else None
     match = getattr(request, 'resolver_match', None)
@@ -223,6 +224,10 @@ def build_metadata(context):
     elif article:
         view = 'problem_detail'
         canonical_path = article.get_absolute_url()
+    elif sahib:
+        view = 'istifadeci_profil'
+        canonical_path = f'/istifadeci/{sahib.pk}/' + (f'?page={page_number}' if page_number > 1 else '')
+        noindex |= not context.get('profil_indexable', False)
 
     public = view in PUBLIC_VIEWS
     noindex |= not public or bool(context.get('home_is_demo'))
@@ -370,6 +375,8 @@ def build_metadata(context):
                 desc_prefix += f', мастер: {provider_name}'
             elif ad.nomre:
                 desc_prefix += f', объявление №{ad.nomre}'
+            if getattr(profile, 'tesdiqlenmis', False):
+                desc_prefix += ' (✓ Проверенный мастер)'
             description = f'{desc_prefix}. Прямой телефон и WhatsApp. ' + plain(listing_description_ru(ad), 105)
             crumbs += [('Объявления', '/ru/elanlar/')]
             if ad.kategori:
@@ -394,6 +401,8 @@ def build_metadata(context):
                 desc_prefix += f', qiymət: {price_str}'
             if provider_name:
                 desc_prefix += f', icraçı: {provider_name}'
+            if getattr(profile, 'tesdiqlenmis', False):
+                desc_prefix += ' (✓ Təsdiqlənmiş usta)'
             description = f'{desc_prefix}. ' + plain(ad.acaqlama, 130)
             crumbs += [('Elanlar', '/elanlar/')]
             if ad.kategori:
@@ -426,6 +435,40 @@ def build_metadata(context):
         article_img = context.get('article_image')
         if article_img:
             image, image_default = absolute_url(article_img), False
+    elif sahib:
+        sahib_profil = getattr(sahib, 'profil', None)
+        master_name = (
+            f'{getattr(sahib_profil, "ad", "")} {getattr(sahib_profil, "soyad", "")}'.strip()
+            or sahib.get_full_name().strip()
+            or sahib.username
+        )
+        spec = getattr(sahib_profil, 'ixtisas_sahesi', '') or (
+            (context.get('master_categories') or [''])[0]
+        )
+        is_ver = bool(getattr(sahib_profil, 'tesdiqlenmis', False))
+        tecrube = getattr(sahib_profil, 'tecrube_ili', None)
+        if is_ru:
+            role_ru = 'Проверенный мастер' if is_ver else 'Профиль мастера'
+            title = _fit_brand(f'{master_name} — {role_ru} в Баку', 60)
+            exp_ru = f', опыт {tecrube} лет' if tecrube else ''
+            description = (
+                f'{master_name}: {role_ru.lower()} на Prousta.az{exp_ru}. '
+                'Активные объявления об услугах, цены и прямая связь без посредников.'
+            )
+            crumbs += [('Мастера', '/ru/elanlar/'), (master_name, f'/istifadeci/{sahib.pk}/')]
+        else:
+            role_az = f'Təsdiqlənmiş {spec or "Peşəkar Usta"}' if is_ver else (spec or 'Usta profili')
+            title = _fit_brand(f'{master_name} — {role_az}', 60)
+            exp_az = f' ({tecrube} il iş təcrübəsi)' if tecrube else ''
+            ver_note = 'Prousta.az texniki yoxlamasından keçmiş təsdiqlənmiş usta' if is_ver else 'Usta profili'
+            description = (
+                f'{master_name}{exp_az} — {ver_note}. '
+                'Aktiv xidmət elanlarına, qiymətlərə baxın və birbaşa əlaqə saxlayın.'
+            )
+            crumbs += [('Ustalar', '/elanlar/'), (master_name, f'/istifadeci/{sahib.pk}/')]
+        page_type = 'ProfilePage'
+        if getattr(sahib_profil, 'avatar', None):
+            image, image_default = absolute_url(sahib_profil.avatar.url), False
     elif view not in ('index', 'ru_index'):
         crumbs.append((title.split('|')[0].strip(), canonical_path.split('?')[0]))
 
@@ -435,6 +478,7 @@ def build_metadata(context):
         suffix = 'результаты поиска' if is_ru else 'axtarış nəticələri'
         title = f'{plain(context["axtaris"], 70)} — {suffix} | {BRAND}'
     if page_number > 1 and view in ('index', 'elan_siyahi', 'problemler_siyahi', 'xidmet_detail',
+                                    'istifadeci_profil',
                                     'ru_index', 'ru_elan_siyahi', 'ru_xidmet_detail'):
         page_word = 'Страница' if is_ru else 'Səhifə'
         title += f' — {page_word} {page_number}'
@@ -481,10 +525,19 @@ def build_metadata(context):
         profile = getattr(ad.istifadeci, 'profil', None)
         provider_name = ' '.join(filter(None, [getattr(profile, 'ad', ''), getattr(profile, 'soyad', '')]))
         if provider_name:
-            service['provider'] = {'@type': 'Person', 'name': provider_name,
-                                   'url': SITE_URL + f'/istifadeci/{ad.istifadeci_id}/'}
+            provider_node = {'@type': 'Person', 'name': provider_name,
+                             'url': SITE_URL + f'/istifadeci/{ad.istifadeci_id}/'}
             if ad.phone_e164:
-                service['provider']['telephone'] = ad.phone_e164
+                provider_node['telephone'] = ad.phone_e164
+            if getattr(profile, 'tesdiqlenmis', False):
+                job_title = getattr(profile, 'ixtisas_sahesi', '') or (ad.kategori.ad if ad.kategori else '')
+                if job_title:
+                    provider_node['jobTitle'] = job_title
+                exp_part = f' ({profile.tecrube_ili} il təcrübə)' if getattr(profile, 'tecrube_ili', None) else ''
+                provider_node['description'] = (
+                    f'Prousta.az tərəfindən texniki sorğu və təcrübə yoxlamasından keçmiş təsdiqlənmiş peşəkar usta{exp_part}.'
+                )
+            service['provider'] = provider_node
         if ad.kategori:
             service['serviceType'] = category_name_ru(ad.kategori) if is_ru else ad.kategori.ad
         if ad.qiymet:
@@ -502,6 +555,37 @@ def build_metadata(context):
                       'datePublished': article.yaradildi.isoformat(), 'dateModified': article.yenilendi.isoformat(),
                       'author': {'@id': ORGANIZATION_ID}, 'publisher': {'@id': ORGANIZATION_ID},
                       'mainEntityOfPage': {'@id': webpage['@id']}})
+    if sahib and not noindex:
+        sahib_profil = getattr(sahib, 'profil', None)
+        master_name = (
+            f'{getattr(sahib_profil, "ad", "")} {getattr(sahib_profil, "soyad", "")}'.strip()
+            or sahib.get_full_name().strip()
+            or sahib.username
+        )
+        person_id = canonical + '#person'
+        person_node = {
+            '@type': 'Person',
+            '@id': person_id,
+            'name': master_name,
+            'url': canonical,
+        }
+        if not image_default:
+            person_node['image'] = image
+        cats = context.get('master_categories') or []
+        spec = getattr(sahib_profil, 'ixtisas_sahesi', '') or (cats[0] if cats else '')
+        if spec:
+            person_node['jobTitle'] = spec
+        if cats:
+            person_node['knowsAbout'] = cats[:10]
+        if getattr(sahib_profil, 'sheher', ''):
+            person_node['workLocation'] = {'@type': 'Place', 'name': sahib_profil.sheher}
+        exp_part = f' ({sahib_profil.tecrube_ili} il iş təcrübəsi)' if getattr(sahib_profil, 'tecrube_ili', None) else ''
+        person_node['description'] = (
+            getattr(sahib_profil, 'tesdiq_qeydi', '')
+            or f'Prousta.az platformasında texniki diaqnostika, təhlükəsizlik və xidmət standartları yoxlamasından keçmiş təsdiqlənmiş usta{exp_part}.'
+        )
+        webpage['mainEntity'] = {'@id': person_id}
+        extra.append(person_node)
     provider = context.get('service_provider')
     guide = context.get('priority_service')
     if provider and guide and not noindex:

@@ -23,7 +23,8 @@ from decimal import Decimal
 from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from .models import (
     Elan, Kategori, ElanShekil, Profil, Favorit, Mesaj, Odenis, BankMelumat,
-    Problem, VipPaket, ReklamBanner, BannerKlik, Bloklama, SilinmisElan
+    Problem, VipPaket, ReklamBanner, BannerKlik, Bloklama, SilinmisElan,
+    UstaTesdiqMuracieti,
 )
 from .seo import indexable_kategori_ids
 from .seo_locations import areas_expression, in_location, location_counts, metro_listing_count
@@ -666,6 +667,7 @@ def profil(request):
     paketler = VipPaket.get_all_aktiv()
     vip_paket = next((p for p in paketler if p.nov == 'vip'), None)
     super_vip_paket = next((p for p in paketler if p.nov == 'super_vip'), None)
+    son_tesdiq_muracieti = UstaTesdiqMuracieti.objects.filter(istifadeci=request.user).order_by('-yaradildi').first()
     return render(request, 'profil.html', {
         'profil': profil,
         'elanlar': elanlar,
@@ -678,6 +680,97 @@ def profil(request):
         'paketler': paketler,
         'vip_paket': vip_paket,
         'super_vip_paket': super_vip_paket,
+        'son_tesdiq_muracieti': son_tesdiq_muracieti,
+    })
+
+
+@login_required
+def usta_tesdiq_muraciet(request):
+    """Ustaların Mavi Tik (Təsdiqlənmiş Peşəkar Usta) almaq üçün texniki sorğu müraciəti."""
+    profil, _ = Profil.objects.get_or_create(istifadeci=request.user)
+    son_muraciet = UstaTesdiqMuracieti.objects.filter(istifadeci=request.user).select_related('esas_kateqoriya').order_by('-yaradildi').first()
+    gozleyen = son_muraciet if (son_muraciet and son_muraciet.status == 'gozlemede') else None
+    kateqoriyalar = list(Kategori.objects.filter(ust_kategori=None).prefetch_related('alt_kateqoriyalar'))
+
+    form_data = {
+        'tam_ad': f'{profil.ad} {profil.soyad}'.strip() or request.user.get_full_name().strip(),
+        'telefon': profil.telefon or '',
+        'esas_kateqoriya': '',
+        'tecrube_ili': profil.tecrube_ili or 5,
+        'cavab_diaqnostika': '',
+        'cavab_tehlukesizlik': '',
+        'cavab_zemanet': '',
+        'sertifikat_ve_portfel': '',
+    }
+
+    if request.method == 'POST':
+        if profil.tesdiqlenmis:
+            messages.info(request, 'Profiliniz artıq Mavi Tik ilə təsdiqlənib.')
+            return redirect('profil')
+        if gozleyen:
+            messages.warning(request, 'Hazırda yoxlamada olan müraciətiniz var. Admin rəyini gözləyin.')
+            return redirect('usta_tesdiq_muraciet')
+
+        form_data = {
+            'tam_ad': request.POST.get('tam_ad', '').strip(),
+            'telefon': request.POST.get('telefon', '').strip(),
+            'esas_kateqoriya': request.POST.get('esas_kateqoriya', '').strip(),
+            'tecrube_ili': request.POST.get('tecrube_ili', '3').strip(),
+            'cavab_diaqnostika': request.POST.get('cavab_diaqnostika', '').strip(),
+            'cavab_tehlukesizlik': request.POST.get('cavab_tehlukesizlik', '').strip(),
+            'cavab_zemanet': request.POST.get('cavab_zemanet', '').strip(),
+            'sertifikat_ve_portfel': request.POST.get('sertifikat_ve_portfel', '').strip(),
+        }
+        try:
+            tam_ad = text(form_data['tam_ad'], 'Ad və Soyad', 100, minimum=3)
+            norm_telefon = phone(form_data['telefon'], optional=False)
+            try:
+                tecrube = int(form_data['tecrube_ili'])
+                if not (1 <= tecrube <= 60):
+                    raise ValueError
+            except ValueError:
+                raise ValidationError('İş təcrübəsi 1 ilə 60 il arasında olmalıdır.')
+            kat_obj = None
+            if form_data['esas_kateqoriya']:
+                kat_obj = Kategori.objects.filter(pk=int(form_data['esas_kateqoriya'])).first()
+            if kat_obj is None:
+                raise ValidationError('Əsas ixtisas kateqoriyasını seçin.')
+            cavab_1 = text(form_data['cavab_diaqnostika'], '1-ci texniki sualın cavabı', 2000, minimum=25)
+            cavab_2 = text(form_data['cavab_tehlukesizlik'], '2-ci alət və təhlükəsizlik cavabı', 2000, minimum=20)
+            cavab_3 = text(form_data['cavab_zemanet'], '3-cü qiymət və zəmanət cavabı', 2000, minimum=20)
+            portfel = text(form_data['sertifikat_ve_portfel'], 'Əlavə məlumat', 2000, minimum=0)
+        except (ValidationError, ValueError) as exc:
+            msg = ' '.join(exc.messages) if hasattr(exc, 'messages') else 'Məlumatları düzgün doldurun.'
+            messages.error(request, msg)
+            return render(request, 'usta_tesdiq_muraciet.html', {
+                'profil': profil,
+                'son_muraciet': son_muraciet,
+                'gozleyen': gozleyen,
+                'kateqoriyalar': kateqoriyalar,
+                'form': form_data,
+            })
+
+        UstaTesdiqMuracieti.objects.create(
+            istifadeci=request.user,
+            tam_ad=tam_ad,
+            telefon=norm_telefon,
+            esas_kateqoriya=kat_obj,
+            tecrube_ili=tecrube,
+            cavab_diaqnostika=cavab_1,
+            cavab_tehlukesizlik=cavab_2,
+            cavab_zemanet=cavab_3,
+            sertifikat_ve_portfel=portfel,
+            status='gozlemede',
+        )
+        messages.success(request, 'Peşəkar Usta (Mavi Tik) müraciətiniz qəbul olundu! Cavablarınız yoxlanıldıqdan sonra statusunuz yenilənəcək.')
+        return redirect('profil')
+
+    return render(request, 'usta_tesdiq_muraciet.html', {
+        'profil': profil,
+        'son_muraciet': son_muraciet,
+        'gozleyen': gozleyen,
+        'kateqoriyalar': kateqoriyalar,
+        'form': form_data,
     })
 
 @login_required
@@ -805,9 +898,15 @@ def istifadeci_profil(request, pk):
     istifadeci = get_object_or_404(User.objects.select_related('profil'), pk=pk)
     listings = visible_listings(request.user).filter(istifadeci=istifadeci).select_related('kategori', 'istifadeci__profil').prefetch_related('shekillar').order_by('-yaradildi', '-pk')
     elanlar = strict_page(Paginator(listings, 30), request.GET.get('page', 1))
+    profil_obj = getattr(istifadeci, 'profil', None)
+    is_verified = bool(profil_obj and profil_obj.tesdiqlenmis)
+    active_categories = list(dict.fromkeys(ad.kategori.ad for ad in elanlar if ad.kategori))
     return render(request, 'istifadeci_profil.html', {
         'sahib': istifadeci,
-        'elanlar': elanlar
+        'elanlar': elanlar,
+        'is_verified_master': is_verified,
+        'profil_indexable': is_verified and elanlar.paginator.count > 0,
+        'master_categories': active_categories,
     })
 
 @login_required

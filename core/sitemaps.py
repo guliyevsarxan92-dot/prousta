@@ -174,3 +174,25 @@ class RuSitemap(PublicSitemap):
 
     def location(self, item):
         return item
+
+
+class UstaProfilSitemap(PublicSitemap):
+    """Təsdiqlənmiş Peşəkar Ustaların (Mavi Tik) aktiv elanlı ictimai profilləri."""
+    changefreq = 'weekly'
+    priority = 0.75
+
+    def items(self):
+        from django.contrib.auth.models import User
+        from .seo_locations import active_public_listings
+        return (
+            User.objects.filter(
+                is_active=True,
+                profil__tesdiqlenmis=True,
+                elanlar__in=active_public_listings(),
+            )
+            .distinct()
+            .order_by('pk')
+        )
+
+    def location(self, obj):
+        return reverse('istifadeci_profil', args=[obj.pk])

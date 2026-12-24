@@ -63,6 +63,7 @@ def llms_response(request):
             '- Prousta.az elanları təqdim edən platformadır; xidmətin faktiki icraçısı elan sahibidir.',
             '- Qiymət, ərazi və iş təsviri elan sahibi tərəfindən verilir. Yekun qiymət, gəliş vaxtı və zəmanət şərtləri onunla ayrıca razılaşdırılır.',
             '- VIP nişanı ödənişli göstərim xidmətidir; ixtisas, sertifikat və ya iş keyfiyyətinin təsdiqi deyil.',
+            '- Mavi Tik (Təsdiqlənmiş Peşəkar Usta) nişanı ödənişli deyil: ustanın texniki diaqnostika, peşəkar alət/təhlükəsizlik və qiymət/zəmanət suallarına verdiyi cavabların admin tərəfindən yoxlanılıb təsdiq edildiyini bildirir.',
             '- Lokal səhifələrdə digər ərazilərin elanları da göstərilə bilər. Xidmətin konkret ünvana göstəriləcəyini elan sahibi ilə dəqiqləşdirmək lazımdır.', '',
             '## Əsas səhifələr',
             f'- [Elanlar]({SITE_URL}/elanlar/)',
@@ -101,6 +102,26 @@ def llms_response(request):
                 lines.append(f'- [{_markdown_label(f"{cat_label} — {loc_label}")}]({SITE_URL}/xidmet/{cat_slug}/{loc_slug}/){erazi_note}')
         lines += ['', '## Bələdçilər']
         lines += [f'- [{_markdown_label(row["bashliq"])}]({SITE_URL}/problemler/{row["slug"]}/)' for row in articles]
+        from django.contrib.auth.models import User
+        verified_users = list(
+            User.objects.filter(
+                is_active=True,
+                profil__tesdiqlenmis=True,
+                elanlar__in=active_ads,
+            ).select_related('profil').distinct().order_by('pk')[:100]
+        )
+        if verified_users:
+            lines += ['', '## Təsdiqlənmiş Peşəkar Ustalar (Mavi Tik)']
+            for u in verified_users:
+                pr = u.profil
+                full = _markdown_label(pr.tam_ad_display)
+                details = []
+                if pr.ixtisas_sahesi:
+                    details.append(_markdown_label(pr.ixtisas_sahesi))
+                if pr.tecrube_ili:
+                    details.append(f'{pr.tecrube_ili} il təcrübə')
+                tail = (' — ' + ', '.join(details)) if details else ''
+                lines.append(f'- [{full}]({SITE_URL}/istifadeci/{u.pk}/){tail}')
         from .ru_content import category_name_ru, priority_page_ru
         lines += ['', '## Русская версия (/ru/)',
                   f'- [Главная (Поиск мастеров в Баку)]({SITE_URL}/ru/)',

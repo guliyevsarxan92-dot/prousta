@@ -3,7 +3,8 @@ from django.contrib.sitemaps.views import sitemap
 from core.seo_discovery import sitemap_index
 from core.sitemaps import (
     AnaSehifeSitemap, KategoriSitemap, AltKategoriSitemap, StatikSitemap,
-    ElanSitemap, ProblemSitemap, XidmetLokasiyaSitemap, ServiceGuideSitemap, RuSitemap
+    ElanSitemap, ProblemSitemap, XidmetLokasiyaSitemap, ServiceGuideSitemap, RuSitemap,
+    UstaProfilSitemap,
 )
 
 sitemaps = {
@@ -15,6 +16,7 @@ sitemaps = {
     'problemler': ProblemSitemap,
     'statik': StatikSitemap,
     'xidmet_beledcileri': ServiceGuideSitemap,
+    'ustalar': UstaProfilSitemap,
     'ru': RuSitemap,
 }
 from django.urls import path, include

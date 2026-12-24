@@ -184,10 +184,20 @@
             {% endif %}
           </div>
           <div style="flex:1;min-width:0">
-            <strong>{{ elan.istifadeci.get_full_name|default:elan.istifadeci.username }}</strong>
-            <small style="color:var(--p);font-weight:600">Ustaya bax →</small>
+            <strong style="display:inline-flex;align-items:center;gap:2px">{{ elan.istifadeci.profil.tam_ad_display|default:elan.istifadeci.username }}{% if elan.istifadeci.profil.tesdiqlenmis %}{% include 'partials/verified_badge.html' with mode='icon' %}{% endif %}</strong>
+            {% if elan.istifadeci.profil.tesdiqlenmis %}
+              <small style="display:block;color:#0284c7;font-weight:700">Təsdiqlənmiş Peşəkar Usta{% if elan.istifadeci.profil.tecrube_ili %} · {{ elan.istifadeci.profil.tecrube_ili }} il təcrübə{% endif %}</small>
+            {% else %}
+              <small style="color:var(--p);font-weight:600">Ustaya bax →</small>
+            {% endif %}
           </div>
         </a>
+        {% if elan.istifadeci.profil.tesdiqlenmis %}
+        <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px;font-size:12px;color:#075985;line-height:1.5">
+          <strong style="color:#0369a1;display:block;margin-bottom:2px">✓ Prousta.az Peşəkar Təsdiqi (Mavi Tik)</strong>
+          Bu usta texniki diaqnostika, təhlükəsizlik və qiymət şəffaflığı suallarından uğurla keçərək təsdiqlənib.
+        </div>
+        {% endif %}
       </aside>
     </div>
   </div>

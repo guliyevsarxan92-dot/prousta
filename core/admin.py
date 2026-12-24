@@ -49,6 +49,7 @@ from .models import (
     Shikayet,
     Bloklama,
     GoogleReklamKlik,
+    UstaTesdiqMuracieti,
 )
 
 
@@ -109,6 +110,18 @@ def admin_pending_notifications_api(request):
                 'url': reverse('admin:core_odenis_change', args=[latest_odenis.id]),
             }
 
+        tesdiq_gozlemede = UstaTesdiqMuracieti.objects.filter(status='gozlemede')
+        tesdiq_count = tesdiq_gozlemede.count()
+        latest_tesdiq = tesdiq_gozlemede.order_by('-id').first()
+        tesdiq_data = None
+        if latest_tesdiq:
+            tesdiq_data = {
+                'id': latest_tesdiq.id,
+                'name': latest_tesdiq.tam_ad,
+                'user': latest_tesdiq.istifadeci.username,
+                'url': reverse('admin:core_ustatesdiqmuracieti_change', args=[latest_tesdiq.id]),
+            }
+
         return JsonResponse({
             'status': 'ok',
             'elan': {
@@ -118,7 +131,11 @@ def admin_pending_notifications_api(request):
             'odenis': {
                 'count': odenis_count,
                 'latest': odenis_data,
-            }
+            },
+            'usta_tesdiq': {
+                'count': tesdiq_count,
+                'latest': tesdiq_data,
+            },
         })
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
@@ -479,17 +496,17 @@ class ElanAdmin(ModelAdmin):
     yaradildi_display.short_description = 'Tarix'
 
     # Toplu əməliyyatlar
-    @action(description='Seçilmiş elanları TƏSDİQLƏ (Aktiv et)')
+    @action(description='Seçilmiş elanları TƏSDİQLƏ (Daimi aktiv et)')
     def tesdiq_et_action(self, request, queryset):
         now = timezone.now()
         count = 0
         for elan in queryset:
             elan.status = 'aktiv'
-            if not elan.bitis_tarixi or elan.bitis_tarixi <= now:
-                elan.bitis_tarixi = now + timedelta(days=30)
+            if elan.bitis_tarixi and elan.bitis_tarixi <= now:
+                elan.bitis_tarixi = None
             elan.save()
             count += 1
-        self.message_user(request, f"{count} elan uğurla aktiv edildi.")
+        self.message_user(request, f"{count} elan uğurla daimi aktiv edildi.")
 
     @action(description='Seçilmiş elanları DEAKTİV et')
     def deaktiv_et_action(self, request, queryset):
@@ -988,6 +1005,9 @@ class ProfilAdmin(ModelAdmin):
         'avatar_preview',
         'istifadeci_link',
         'tam_ad',
+        'mavi_tik_badge',
+        'ixtisas_sahesi',
+        'tecrube_ili',
         'telefon',
         'sheher',
         'balans_display',
@@ -1001,11 +1021,38 @@ class ProfilAdmin(ModelAdmin):
         'soyad',
         'telefon',
         'sheher',
+        'ixtisas_sahesi',
     ]
-    list_filter = ['sheher']
+    list_filter = ['tesdiqlenmis', 'sheher']
     readonly_fields = ['avatar_preview_large', 'yaradildi']
-    ordering = ['-yaradildi']
+    ordering = ['-tesdiqlenmis', '-yaradildi']
     list_per_page = 25
+    actions = ['mavi_tik_ver_action', 'mavi_tik_legv_action']
+
+    def mavi_tik_badge(self, obj):
+        if obj.tesdiqlenmis:
+            return format_html(
+                '<span style="display:inline-flex;align-items:center;gap:4px;background:#e0f2fe;color:#0284c7;padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px;">✓ Mavi Tik</span>'
+            )
+        return format_html('<span style="color:#94a3b8;font-size:12px;">—</span>')
+    mavi_tik_badge.short_description = 'Təsdiq'
+
+    @action(description='✓ Seçilmiş profillərə Mavi Tik ver (Təsdiqlənmiş Usta)')
+    def mavi_tik_ver_action(self, request, queryset):
+        now = timezone.now()
+        updated = 0
+        for profil in queryset:
+            profil.tesdiqlenmis = True
+            if not profil.tesdiq_tarixi:
+                profil.tesdiq_tarixi = now
+            profil.save()
+            updated += 1
+        self.message_user(request, f'{updated} ustaya Mavi Tik (Təsdiqlənmiş Usta) statusu verildi.')
+
+    @action(description='✕ Seçilmiş profillərdən Mavi Tik-i ləğv et')
+    def mavi_tik_legv_action(self, request, queryset):
+        updated = queryset.update(tesdiqlenmis=False)
+        self.message_user(request, f'{updated} profildən Mavi Tik statusu ləğv edildi.')
 
     def avatar_preview(self, obj):
         if obj.avatar:
@@ -1057,6 +1104,68 @@ class ProfilAdmin(ModelAdmin):
     def yaradildi_display(self, obj):
         return obj.yaradildi.strftime('%d.%m.%Y')
     yaradildi_display.short_description = 'Qeydiyyat'
+
+
+@admin.register(UstaTesdiqMuracieti)
+class UstaTesdiqMuracietiAdmin(ModelAdmin):
+    list_display = [
+        'id',
+        'tam_ad',
+        'istifadeci',
+        'telefon',
+        'esas_kateqoriya',
+        'tecrube_ili',
+        'status_badge',
+        'yaradildi',
+    ]
+    list_filter = ['status', 'esas_kateqoriya']
+    search_fields = ['tam_ad', 'telefon', 'istifadeci__username', 'cavab_diaqnostika', 'cavab_tehlukesizlik', 'cavab_zemanet']
+    readonly_fields = ['yaradildi', 'yenilendi']
+    actions = ['tesdiq_et_mavi_tik', 'redd_et_muraciet']
+    fieldsets = (
+        ('Usta Məlumatları', {
+            'fields': (('istifadeci', 'tam_ad'), ('telefon', 'esas_kateqoriya', 'tecrube_ili')),
+        }),
+        ('Peşəkar Yoxlama Suallarına Cavablar', {
+            'fields': ('cavab_diaqnostika', 'cavab_tehlukesizlik', 'cavab_zemanet', 'sertifikat_ve_portfel'),
+        }),
+        ('Admin Qərarı (Mavi Tik)', {
+            'fields': (('status', 'yoxlayan'), 'admin_qeydi', ('yaradildi', 'yenilendi')),
+        }),
+    )
+
+    def status_badge(self, obj):
+        colors = {
+            'gozlemede': ('#fef3c7', '#b45309', '⏳ Yoxlamada'),
+            'tesdiq_edildi': ('#e0f2fe', '#0284c7', '✓ Mavi Tik Verildi'),
+            'redd_edildi': ('#fee2e2', '#b91c1c', '✕ Rədd edildi'),
+        }
+        bg, fg, label = colors.get(obj.status, ('#f1f5f9', '#475569', obj.get_status_display()))
+        return format_html(
+            '<span style="background:{};color:{};padding:3px 10px;border-radius:999px;font-weight:700;font-size:12px;">{}</span>',
+            bg, fg, label,
+        )
+    status_badge.short_description = 'Status'
+
+    def save_model(self, request, obj, form, change):
+        if obj.status in ('tesdiq_edildi', 'redd_edildi') and not obj.yoxlayan_id:
+            obj.yoxlayan = request.user
+        super().save_model(request, obj, form, change)
+
+    @action(description='✓ Seçilmiş müraciətləri TƏSDİQLƏ və Mavi Tik ver')
+    def tesdiq_et_mavi_tik(self, request, queryset):
+        count = 0
+        for muraciet in queryset.select_related('istifadeci', 'esas_kateqoriya'):
+            muraciet.status = 'tesdiq_edildi'
+            muraciet.yoxlayan = request.user
+            muraciet.save()
+            count += 1
+        self.message_user(request, f'{count} ustanın müraciəti təsdiqləndi və profillərinə Mavi Tik əlavə edildi.')
+
+    @action(description='✕ Seçilmiş müraciətləri RƏDD ET')
+    def redd_et_muraciet(self, request, queryset):
+        count = queryset.update(status='redd_edildi', yoxlayan=request.user, yenilendi=timezone.now())
+        self.message_user(request, f'{count} müraciət rədd edildi.')
 
 
 # ==============================================================================

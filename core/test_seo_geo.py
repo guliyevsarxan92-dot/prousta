@@ -557,3 +557,72 @@ class SeoGeoTests(TestCase):
         baki_loc = self.client.get('/xidmet/kombi-ustasi/baki/')
         self.assertRedirects(baki_loc, '/xidmet/kombi-ustasi/', status_code=301,
                              fetch_redirect_response=False)
+
+    def test_permanent_listings_and_verified_master_blue_tick_workflow(self):
+        from core.models import Profil, UstaTesdiqMuracieti
+
+        # 1. Permanent listing: saving active ad with bitis_tarixi=None keeps it None (no 30-day expiry)
+        perm_ad = Elan.objects.create(
+            istifadeci=self.owner, kategori=self.category,
+            bashliq='Daimi kombi ustası', acaqlama='Müddətsiz aktiv elan.',
+            sheher='Bakı', status='aktiv',
+        )
+        perm_ad.refresh_from_db()
+        self.assertIsNone(perm_ad.bitis_tarixi)
+
+        # 2. Unverified master profile is noindex
+        unverified_resp = self.client.get(f'/istifadeci/{self.owner.pk}/')
+        self.assertEqual(unverified_resp.status_code, 200)
+        self.assertEqual(meta(unverified_resp, 'robots'), 'noindex, follow')
+
+        # 3. Master submits verification application (Mavi Tik) via /profil/tesdiq/
+        self.client.force_login(self.owner)
+        app_resp = self.client.post('/profil/tesdiq/', {
+            'tam_ad': 'Əli Məmmədov',
+            'telefon': '501234567',
+            'esas_kateqoriya': str(self.category.pk),
+            'tecrube_ili': '8',
+            'cavab_diaqnostika': 'Kombi təzyiqi düşəndə genişlənmə çənini manometrlə yoxlayıram və 0.8-1.0 bar hava vururam.',
+            'cavab_tehlukesizlik': 'Qaz detektoru, rəqəmsal multimetr və manometr istifadə edirəm, işə başlamazdan əvvəl qazı bağlayıram.',
+            'cavab_zemanet': 'İşçilik və hissə qiymətini əvvəlcədən razılaşdırıram, görülən işə 6 ay zəmanət verirəm.',
+            'sertifikat_ve_portfel': 'Baxi və Immergas üzrə 8 il təcrübə.',
+        })
+        self.assertEqual(app_resp.status_code, 302)
+        muraciet = UstaTesdiqMuracieti.objects.get(istifadeci=self.owner)
+        self.assertEqual(muraciet.status, 'gozlemede')
+
+        # 4. Admin approves application -> Profil.tesdiqlenmis becomes True
+        muraciet.status = 'tesdiq_edildi'
+        muraciet.save()
+        profil = Profil.objects.get(istifadeci=self.owner)
+        self.assertTrue(profil.tesdiqlenmis)
+        self.assertEqual(profil.tecrube_ili, 8)
+        self.assertEqual(profil.ixtisas_sahesi, self.category.ad)
+
+        # 5. Verified master profile is now indexable, has ProfilePage + Person JSON-LD, and appears in sitemap & llms.txt
+        self.client.logout()
+        verified_resp = self.client.get(f'/istifadeci/{self.owner.pk}/')
+        self.assertEqual(verified_resp.status_code, 200)
+        self.assertTrue(meta(verified_resp, 'robots').startswith('index,'))
+        self.assertContains(verified_resp, 'Təsdiqlənmiş Usta')
+        nodes = graph(verified_resp)
+        self.assertTrue(any(n['@type'] == 'ProfilePage' for n in nodes))
+        person = next(n for n in nodes if n['@type'] == 'Person')
+        self.assertEqual(person['name'], 'Əli')
+        self.assertEqual(person['jobTitle'], self.category.ad)
+
+        ustalar_sitemap = self.client.get('/sitemap-ustalar.xml')
+        self.assertEqual(ustalar_sitemap.status_code, 200)
+        self.assertContains(ustalar_sitemap, f'https://prousta.az/istifadeci/{self.owner.pk}/')
+        self.assertContains(self.client.get('/llms.txt'), f'/istifadeci/{self.owner.pk}/')
+
+        # 6. Verified master's card shows Mavi Tik badge and ranks ahead of unverified non-VIP ads
+        other = User.objects.create_user('unverified-master')
+        Elan.objects.create(
+            istifadeci=other, kategori=self.category,
+            bashliq='Adi usta elanı', acaqlama='Bakı', sheher='Bakı', status='aktiv',
+        )
+        cat_resp = self.client.get(f'/xidmet/{self.category.slug}/')
+        self.assertContains(cat_resp, 'Təsdiqlənmiş Usta')
+        cards = list(cat_resp.context['elanlar'])
+        self.assertEqual(cards[0].istifadeci_id, self.owner.pk)

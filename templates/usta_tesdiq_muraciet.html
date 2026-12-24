@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="pg" style="max-width:780px;margin:0 auto">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a href="{% if is_ru %}{% url 'ru_index' %}{% else %}{% url 'index' %}{% endif %}">{% if is_ru %}Главная{% else %}Ana səhifə{% endif %}</a>{% include 'partials/ui_icon.html' with name='chevron' %}
+    <a href="{% url 'profil' %}">{% if is_ru %}Мой профиль{% else %}Profilim{% endif %}</a>{% include 'partials/ui_icon.html' with name='chevron' %}
+    <span aria-current="page">{% if is_ru %}Верификация мастера (Синяя галочка){% else %}Peşəkar Usta Təsdiqi (Mavi Tik){% endif %}</span>
+  </nav>
+
+  <div class="panel" style="background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%);border:1px solid #bae6fd;margin-bottom:20px;padding:24px 26px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+      {% include 'partials/verified_badge.html' with mode='pill' is_ru=is_ru %}
+      <span style="font-size:12px;font-weight:700;color:#0369a1;text-transform:uppercase;letter-spacing:.4px">{% if is_ru %}Бесплатная проверка квалификации{% else %}Ödənişsiz Peşəkar Yoxlama{% endif %}</span>
+    </div>
+    <h1 style="font-size:24px;font-weight:800;color:#0c4a6e;margin:0 0 8px">
+      {% if is_ru %}Получите статус Проверенного мастера (Синяя галочка){% else %}Təsdiqlənmiş Peşəkar Usta (Mavi Tik) statusu əldə edin{% endif %}
+    </h1>
+    <p style="font-size:14.5px;color:#075985;line-height:1.65;margin:0">
+      {% if is_ru %}
+        Объявления проверенных мастеров выделяются синей галочкой, показываются выше обычных объявлений и индексируются в Google с отдельным публичным профилем специалиста. Ответьте подробно на 3 профессиональных вопроса ниже.
+      {% else %}
+        Mavi Tik alan ustaların bütün elanları xüsusi nişanla seçilir, axtarış və kateqoriyalarda adi elanlardan öndə göstərilir və ictimai usta profiliniz Google və AI axtarış sistemlərində (ChatGPT, Gemini) indekslənir. Status yalnız peşəkar suallara düzgün və ətraflı cavab verən ustalara ödənişsiz təqdim olunur.
+      {% endif %}
+    </p>
+  </div>
+
+  {% if profil.tesdiqlenmis %}
+  <div class="panel" style="border:1.5px solid #38bdf8;background:#f0f9ff;padding:24px;text-align:center">
+    <div style="margin-bottom:10px">{% include 'partials/verified_badge.html' with mode='pill' is_ru=is_ru %}</div>
+    <h2 style="font-size:20px;font-weight:800;color:#0c4a6e;margin:0 0 8px">
+      {% if is_ru %}Ваш профиль уже верифицирован!{% else %}Təbriklər! Profiliniz Mavi Tik ilə təsdiqlənib{% endif %}
+    </h2>
+    <p style="color:#0369a1;font-size:14px;margin-bottom:16px">
+      {% if profil.ixtisas_sahesi %}<strong>{{ profil.ixtisas_sahesi }}</strong>{% endif %}
+      {% if profil.tecrube_ili %} · {{ profil.tecrube_ili }} il təcrübə{% endif %}
+    </p>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <a href="{% url 'istifadeci_profil' request.user.pk %}" class="btn btn-primary">{% if is_ru %}Открыть публичный профиль{% else %}İctimai profilimə bax{% endif %}</a>
+      <a href="{% url 'profil' %}" class="btn btn-outline">{% if is_ru %}Назад в кабинет{% else %}Kabinetə qayıt{% endif %}</a>
+    </div>
+  </div>
+
+  {% elif gozleyen %}
+  <div class="panel" style="border:1.5px solid #fcd34d;background:#fffbeb;padding:24px">
+    <h2 style="font-size:19px;font-weight:800;color:#92400e;margin:0 0 8px">
+      ⏳ {% if is_ru %}Ваша заявка находится на проверке{% else %}Müraciətiniz hazırda admin tərəfindən yoxlanılır{% endif %}
+    </h2>
+    <p style="font-size:14px;color:#78350f;line-height:1.6;margin:0 0 14px">
+      {% if is_ru %}
+        Дата подачи: {{ gozleyen.yaradildi|date:"d.m.Y H:i" }}. После проверки ответов синяя галочка автоматически появится на вашем профиле и всех объявлениях.
+      {% else %}
+        Göndərilmə tarixi: <strong>{{ gozleyen.yaradildi|date:"d.m.Y H:i" }}</strong>. Cavablarınız texniki komanda tərəfindən yoxlanıldıqdan sonra Mavi Tik avtomatik olaraq profilinizdə və bütün elanlarınızda aktivləşəcək.
+      {% endif %}
+    </p>
+    <a href="{% url 'profil' %}" class="btn btn-outline btn-sm">← {% if is_ru %}Назад в профиль{% else %}Profilə qayıt{% endif %}</a>
+  </div>
+
+  {% else %}
+    {% if son_muraciet and son_muraciet.status == 'redd_edildi' %}
+    <div class="panel" style="border:1px solid #fecaca;background:#fef2f2;color:#991b1b;padding:16px 20px;margin-bottom:18px;font-size:14px">
+      <strong>{% if is_ru %}Предыдущая заявка не была одобрена.{% else %}Əvvəlki müraciətiniz təsdiqlənmədi.{% endif %}</strong>
+      {% if son_muraciet.admin_qeydi %}<p style="margin:6px 0 0">{% if is_ru %}Комментарий:{% else %}Admin qeydi:{% endif %} {{ son_muraciet.admin_qeydi }}</p>{% endif %}
+      <p style="margin:6px 0 0;font-size:13px">{% if is_ru %}Вы можете дополнить ответы и отправить заявку повторно.{% else %}Suallara daha ətraflı texniki cavab yazaraq yenidən müraciət edə bilərsiniz.{% endif %}</p>
+    </div>
+    {% endif %}
+
+    <form method="post" class="panel stack" style="padding:26px;gap:18px">
+      {% csrf_token %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+        <div class="field">
+          <label for="id_tam_ad">{% if is_ru %}Имя и Фамилия{% else %}Ad və Soyadınız{% endif %} <span class="req">*</span></label>
+          <input type="text" id="id_tam_ad" name="tam_ad" value="{{ form.tam_ad }}" required maxlength="100" placeholder="Məs: Elçin Məmmədov">
+        </div>
+        <div class="field">
+          <label for="id_telefon">{% if is_ru %}Контактный телефон{% else %}Aktiv əlaqə nömrəniz{% endif %} <span class="req">*</span></label>
+          <input type="tel" id="id_telefon" name="telefon" value="{{ form.telefon }}" required maxlength="20" placeholder="050 123 45 67">
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
+        <div class="field">
+          <label for="id_esas_kateqoriya">{% if is_ru %}Основная специализация{% else %}Əsas ixtisas sahəniz{% endif %} <span class="req">*</span></label>
+          <select id="id_esas_kateqoriya" name="esas_kateqoriya" required>
+            <option value="">{% if is_ru %}Выберите специализацию...{% else %}İxtisasınızı seçin...{% endif %}</option>
+            {% for ana in kateqoriyalar %}
+              <optgroup label="{{ ana.ad }}">
+                {% for alt in ana.alt_kateqoriyalar.all %}
+                  <option value="{{ alt.pk }}"{% if form.esas_kateqoriya == alt.pk|stringformat:"s" %} selected{% endif %}>{{ alt.ad }}</option>
+                {% endfor %}
+              </optgroup>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="id_tecrube_ili">{% if is_ru %}Стаж работы (лет){% else %}Peşəkar iş təcrübəniz (il){% endif %} <span class="req">*</span></label>
+          <input type="number" id="id_tecrube_ili" name="tecrube_ili" value="{{ form.tecrube_ili }}" min="1" max="60" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="id_cavab_diaqnostika">
+          {% if is_ru %}
+            1. Техническая диагностика: опишите частую сложную неисправность в вашей сфере и как вы пошагово находите её причину
+          {% else %}
+            1. Texniki diaqnostika sualı: Öz sahənizdə tez-tez səhv diaqnoz qoyulan və ya çətin bir nasazlığı addım-addım necə yoxlayıb həll edirsiniz?
+          {% endif %}
+          <span class="req">*</span>
+        </label>
+        <textarea id="id_cavab_diaqnostika" name="cavab_diaqnostika" rows="4" required minlength="25" placeholder="Məs: Kombi təzyiqi düşəndə dərhal nasosu dəyişmirəm, əvvəlcə sistemi soyudub genişlənmə çəninin nipelindən manometrlə hava təzyiqini (0.8-1.0 bar) və 3 bar klapanı yoxlayıram...">{{ form.cavab_diaqnostika }}</textarea>
+        <div class="field-hint">{% if is_ru %}Минимум 2-3 предложения с реальным техническим примером{% else %}Real iş təcrübənizdən konkret texniki nümunə yazın (ən azı 2–3 cümlə){% endif %}</div>
+      </div>
+
+      <div class="field">
+        <label for="id_cavab_tehlukesizlik">
+          {% if is_ru %}
+            2. Инструменты и безопасность: какое измерительное/профессиональное оборудование вы используете и какие правила безопасности соблюдаете?
+          {% else %}
+            2. Alətlər və təhlükəsizlik sualı: İş zamanı hansı peşəkar ölçü/diaqnostika cihazlarından istifadə edirsiniz və təhlükəsizliyi necə təmin edirsiniz?
+          {% endif %}
+          <span class="req">*</span>
+        </label>
+        <textarea id="id_cavab_tehlukesizlik" name="cavab_tehlukesizlik" rows="3" required minlength="20" placeholder="Məs: Qaz sızma detektoru, rəqəmsal multimetr, manometr və yuma aparatı ilə işləyirəm. Qaz/elektrik xəttinə müdaxilədən əvvəl girişi bağlayıb kipliyi yoxlayıram...">{{ form.cavab_tehlukesizlik }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="id_cavab_zemanet">
+          {% if is_ru %}
+            3. Прозрачность цены и гарантия: как вы согласуете стоимость работы и запчастей до ремонта и на каких условиях даёте гарантию?
+          {% else %}
+            3. Qiymət şəffaflığı və zəmanət sualı: Müştəriyə işçilik və hissə qiymətini işə başlamazdan əvvəl necə izah edirsiniz və hansı zəmanəti verirsiniz?
+          {% endif %}
+          <span class="req">*</span>
+        </label>
+        <textarea id="id_cavab_zemanet" name="cavab_zemanet" rows="3" required minlength="20" placeholder="Məs: Diaqnostikadan sonra nasaz hissəni müştəriyə göstərirəm, işçilik və ehtiyat hissəsinin qiymətini işdən əvvəl ayrıca təsdiqləyirəm, dəyişdiyim hissəyə və işimə 6 ay zəmanət verirəm...">{{ form.cavab_zemanet }}</textarea>
+      </div>
+
+      <div class="field">
+        <label for="id_sertifikat">{% if is_ru %}Дополнительно (сертификаты, обучение, марки с которыми работаете — необязательно){% else %}Əlavə məlumat (işlədiyiniz markalar, peşə təhsili və ya sertifikat — istəyə bağlı){% endif %}</label>
+        <textarea id="id_sertifikat" name="sertifikat_ve_portfel" rows="2" placeholder="Məs: Baxi, Immergas, Ariston, Bosch kombiləri üzrə 9 il ixtisaslaşmış təcrübə...">{{ form.sertifikat_ve_portfel }}</textarea>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:6px">
+        <a href="{% url 'profil' %}" class="btn btn-outline">{% if is_ru %}Отмена{% else %}Geri qayıt{% endif %}</a>
+        <button type="submit" class="btn btn-primary" style="background:#0284c7;border-color:#0284c7">
+          ✓ {% if is_ru %}Отправить заявку на Синюю галочку{% else %}Mavi Tik müraciətini göndər{% endif %}
+        </button>
+      </div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

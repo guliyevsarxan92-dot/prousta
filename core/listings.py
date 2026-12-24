@@ -168,7 +168,7 @@ def create_listing(user, data, files):
             profile.balans -= Decimal('1.00')
             profile.save(update_fields=['balans'])
         ad = Elan.objects.create(istifadeci=user, kategori=cat, status='aktiv',
-                                 bitis_tarixi=timezone.now() + timedelta(days=30), **values)
+                                 bitis_tarixi=None, **values)
         if charged:
             Odenis.objects.create(istifadeci=user, elan=ad, nov='elan', mebleg=Decimal('1.00'),
                                   status='tesdiq_edildi', applied_at=timezone.now())
@@ -233,6 +233,6 @@ def reactivate_listing(user, ad_id):
         Odenis.objects.create(istifadeci=user, elan=ad, nov='elan', mebleg=Decimal('1.00'),
                               status='tesdiq_edildi', applied_at=timezone.now())
     ad.status = 'gozlemede'
-    ad.bitis_tarixi = timezone.now() + timedelta(days=30)
+    ad.bitis_tarixi = None
     ad.save()
     return ad

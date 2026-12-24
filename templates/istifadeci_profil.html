@@ -1,37 +1,48 @@
 {% extends 'base.html' %}
 {% load seo_tags %}
-{% block robots %}noindex, nofollow{% endblock %}
-{% block title %}{% if sahib.profil.ad %}{{ sahib.profil.ad }} {{ sahib.profil.soyad }}{% elif sahib.first_name %}{{ sahib.first_name }} {{ sahib.last_name }}{% else %}{% if is_ru %}Мастер{% else %}Usta{% endif %}{% endif %} — Prousta.az{% endblock %}
 
 {% block content %}
 <div class="pg">
   <nav class="crumbs" aria-label="Breadcrumb">
     <a href="{% if is_ru %}{% url 'ru_index' %}{% else %}{% url 'index' %}{% endif %}">{% if is_ru %}Главная{% else %}Ana səhifə{% endif %}</a>{% include 'partials/ui_icon.html' with name='chevron' %}
     <a href="{% if is_ru %}{% url 'ru_elan_siyahi' %}{% else %}{% url 'elan_siyahi' %}{% endif %}">{% if is_ru %}Мастера{% else %}Ustalar{% endif %}</a>{% include 'partials/ui_icon.html' with name='chevron' %}
-    <span aria-current="page">{% if sahib.profil.ad %}{{ sahib.profil.ad }} {{ sahib.profil.soyad }}{% elif sahib.first_name %}{{ sahib.first_name }} {{ sahib.last_name }}{% else %}{{ sahib.username }}{% endif %}</span>
+    <span aria-current="page">{{ sahib.profil.tam_ad_display }}</span>
   </nav>
 
   <!-- Usta Kartı -->
-  <div class="panel" style="display:flex;align-items:center;gap:22px;margin-bottom:24px;flex-wrap:wrap">
-    <div class="avatar avatar--xl" style="background:#eaf7f1;color:#007b52">
+  <div class="panel" style="display:flex;align-items:center;gap:22px;margin-bottom:24px;flex-wrap:wrap{% if sahib.profil.tesdiqlenmis %};border-color:#7dd3fc;background:linear-gradient(180deg,#f8fdff 0%,#ffffff 100%){% endif %}">
+    <div class="avatar avatar--xl" style="background:{% if sahib.profil.tesdiqlenmis %}#e0f2fe;color:#0284c7{% else %}#eaf7f1;color:#007b52{% endif %}">
       {% if sahib.profil.avatar %}
-        <img src="{{ sahib.profil.avatar.url }}" alt="{% if sahib.profil.ad %}{{ sahib.profil.ad }} {{ sahib.profil.soyad }}{% elif sahib.first_name %}{{ sahib.first_name }} {{ sahib.last_name }}{% else %}Usta{% endif %}">
+        <img src="{{ sahib.profil.avatar.url }}" alt="{{ sahib.profil.tam_ad_display }}">
       {% else %}
-        {% if sahib.profil.ad %}{{ sahib.profil.ad|first|upper }}{% elif sahib.first_name %}{{ sahib.first_name|first|upper }}{% else %}U{% endif %}
+        {{ sahib.profil.tam_ad_display|first|upper }}
       {% endif %}
     </div>
     <div style="flex:1;min-width:0">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;flex-wrap:wrap">
-        <h1 style="font-size:22px;font-weight:800;letter-spacing:-.4px;margin:0">
-          {% if sahib.profil.ad %}{{ sahib.profil.ad }} {{ sahib.profil.soyad }}{% elif sahib.first_name %}{{ sahib.first_name }} {{ sahib.last_name }}{% else %}{{ sahib.username }}{% endif %}
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+        <h1 style="font-size:22px;font-weight:800;letter-spacing:-.4px;margin:0;display:inline-flex;align-items:center">
+          {{ sahib.profil.tam_ad_display }}
+          {% if sahib.profil.tesdiqlenmis %}{% include 'partials/verified_badge.html' with mode='icon' is_ru=is_ru %}{% endif %}
         </h1>
-        <span class="badge" style="background:#eaf7f1;color:#007b52">
-          {% include 'partials/ui_icon.html' with name='user' %} {% if is_ru %}Автор объявления{% else %}Elan sahibi{% endif %}
-        </span>
+        {% if sahib.profil.tesdiqlenmis %}
+          {% include 'partials/verified_badge.html' with mode='pill' is_ru=is_ru %}
+        {% else %}
+          <span class="badge" style="background:#eaf7f1;color:#007b52">
+            {% include 'partials/ui_icon.html' with name='user' %} {% if is_ru %}Автор объявления{% else %}Elan sahibi{% endif %}
+          </span>
+        {% endif %}
       </div>
+      {% if sahib.profil.tesdiqlenmis %}
+      <p style="margin:4px 0 8px;font-size:14px;color:#075985;line-height:1.55">
+        {% if sahib.profil.ixtisas_sahesi %}<strong>{{ sahib.profil.ixtisas_sahesi }}</strong> · {% endif %}
+        {% if sahib.profil.tecrube_ili %}<strong>{{ sahib.profil.tecrube_ili }} {% if is_ru %}лет опыта{% else %}il peşəkar təcrübə{% endif %}</strong> · {% endif %}
+        {% if sahib.profil.tesdiq_qeydi %}{{ sahib.profil.tesdiq_qeydi }}{% else %}{% if is_ru %}Прошёл техническую проверку квалификации, инструментов и стандартов обслуживания Prousta.az.{% else %}Prousta.az tərəfindən texniki diaqnostika, peşəkar alət və xidmət standartları yoxlamasından keçmiş təsdiqlənmiş usta.{% endif %}{% endif %}
+      </p>
+      {% endif %}
       <div class="meta-row">
         <span>{% include 'partials/ui_icon.html' with name='calendar' %} {% if is_ru %}На сайте с {{ sahib.date_joined|date:"d.m.Y" }}{% else %}{{ sahib.date_joined|date:"d.m.Y" }}-dən aktiv üzv{% endif %}</span>
         {% if sahib.profil.sheher %}<span>{% include 'partials/ui_icon.html' with name='pin' %} {% if is_ru %}{{ sahib.profil.sheher|ru_city }}{% else %}{{ sahib.profil.sheher }}{% endif %}</span>{% endif %}
+        {% if master_categories %}<span>{% include 'partials/ui_icon.html' with name='tag' %} {{ master_categories|join:", " }}</span>{% endif %}
       </div>
     </div>
   </div>

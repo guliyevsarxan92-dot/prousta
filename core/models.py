@@ -77,7 +77,10 @@ class Elan(models.Model):
     vip_siralama = models.PositiveSmallIntegerField(default=0, db_index=True)
     vip_bitis = models.DateTimeField(null=True, blank=True)
     vip_yenilendi = models.DateTimeField(null=True, blank=True, db_index=True)
-    bitis_tarixi = models.DateTimeField(null=True, blank=True)
+    bitis_tarixi = models.DateTimeField(
+        null=True, blank=True,
+        help_text='Boş buraxıldıqda elan müddətsiz (daimi) aktiv qalır',
+    )
     sheher = models.CharField(max_length=100, default='Bakı')
     xidmet_erazileri = models.CharField(
         'Xidmət əraziləri',
@@ -112,10 +115,6 @@ class Elan(models.Model):
         if kwargs.get('update_fields'):
             kwargs['update_fields'] = set(kwargs['update_fields']) | {'vip_status', 'vip_siralama'}
         super().save(*args, **kwargs)
-        if not self.bitis_tarixi and self.status == 'aktiv':
-            now_plus_30 = timezone.now() + timedelta(days=30)
-            Elan.objects.filter(pk=self.pk).update(bitis_tarixi=now_plus_30)
-            self.bitis_tarixi = now_plus_30
 
     def is_vip_aktiv(self):
         if self.vip_status == 'normal':
@@ -242,13 +241,110 @@ class Profil(models.Model):
     sheher = models.CharField(max_length=100, blank=True)
     avatar = models.ImageField(upload_to='avatarlar/', blank=True, null=True)
     balans = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    tesdiqlenmis = models.BooleanField(
+        'Təsdiqlənmiş Usta (Mavi Tik)',
+        default=False,
+        db_index=True,
+        help_text='Texniki sorğu və admin yoxlamasından keçmiş peşəkar usta statusu',
+    )
+    tesdiq_tarixi = models.DateTimeField('Təsdiq tarixi', null=True, blank=True)
+    ixtisas_sahesi = models.CharField('Təsdiqlənmiş ixtisas sahəsi', max_length=120, blank=True)
+    tecrube_ili = models.PositiveSmallIntegerField('İş təcrübəsi (il)', null=True, blank=True)
+    tesdiq_qeydi = models.CharField(
+        'Peşəkar təsdiq xülasəsi',
+        max_length=250,
+        blank=True,
+        help_text='Profil və elanlarda görünən qısa təsdiq qeydi (istəyə bağlı)',
+    )
     yaradildi = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def tam_ad_display(self) -> str:
+        full = f'{self.ad} {self.soyad}'.strip()
+        if full:
+            return full
+        user_full = self.istifadeci.get_full_name().strip()
+        return user_full or self.istifadeci.username
 
     def __str__(self):
         return self.istifadeci.username
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(balans__gte=0), name='profile_balance_nonnegative')]
+
+
+class UstaTesdiqMuracieti(models.Model):
+    STATUS = [
+        ('gozlemede', 'Yoxlamada'),
+        ('tesdiq_edildi', 'Təsdiq edildi (Mavi Tik)'),
+        ('redd_edildi', 'Rədd edildi'),
+    ]
+
+    istifadeci = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tesdiq_muracietleri')
+    tam_ad = models.CharField('Ad və Soyad', max_length=100)
+    telefon = models.CharField('Əlaqə nömrəsi', max_length=20)
+    esas_kateqoriya = models.ForeignKey(
+        Kategori, on_delete=models.SET_NULL, null=True, blank=True,
+        verbose_name='Əsas ixtisas kateqoriyası',
+    )
+    tecrube_ili = models.PositiveSmallIntegerField('İş təcrübəsi (il)', default=1)
+    cavab_diaqnostika = models.TextField(
+        '1. Texniki diaqnostika və həll üsulu',
+        help_text='Öz sahənizdə çətin və ya tez-tez səhv diaqnoz qoyulan nasazlığı necə yoxlayıb həll edirsiniz?',
+    )
+    cavab_tehlukesizlik = models.TextField(
+        '2. Peşəkar alətlər və təhlükəsizlik',
+        help_text='Hansı ölçü/diaqnostika alətlərindən istifadə edirsiniz və təhlükəsizlik qaydasını necə qoruyursunuz?',
+    )
+    cavab_zemanet = models.TextField(
+        '3. Qiymət şəffaflığı və zəmanət şərti',
+        help_text='İşçilik və hissə qiymətini müştəri ilə işdən əvvəl necə razılaşdırırsınız və hansı zəmanəti verirsiniz?',
+    )
+    sertifikat_ve_portfel = models.TextField(
+        'Əlavə məlumat (sertifikat, peşə təhsili, iş təcrübəsi)',
+        blank=True,
+    )
+    status = models.CharField(max_length=20, choices=STATUS, default='gozlemede', db_index=True)
+    admin_qeydi = models.TextField('Admin rəyi / qeyd', blank=True)
+    yoxlayan = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='yoxladigi_usta_tesdiqleri',
+    )
+    yaradildi = models.DateTimeField(auto_now_add=True)
+    yenilendi = models.DateTimeField(auto_now=True)
+
+    def apply_approval_to_profile(self):
+        profil, _ = Profil.objects.get_or_create(istifadeci=self.istifadeci)
+        profil.tesdiqlenmis = True
+        if not profil.tesdiq_tarixi:
+            profil.tesdiq_tarixi = timezone.now()
+        profil.tecrube_ili = self.tecrube_ili
+        if self.esas_kateqoriya:
+            profil.ixtisas_sahesi = self.esas_kateqoriya.ad
+        if self.tam_ad and not (profil.ad or profil.soyad):
+            parts = self.tam_ad.strip().split(None, 1)
+            profil.ad = parts[0][:50]
+            profil.soyad = (parts[1][:50] if len(parts) > 1 else '')
+            if not self.istifadeci.first_name:
+                self.istifadeci.first_name = profil.ad
+                self.istifadeci.last_name = profil.soyad
+                self.istifadeci.save(update_fields=['first_name', 'last_name'])
+        if self.telefon and not profil.telefon:
+            profil.telefon = self.telefon[:20]
+        profil.save()
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.status == 'tesdiq_edildi':
+            self.apply_approval_to_profile()
+
+    def __str__(self):
+        return f'{self.tam_ad} ({self.istifadeci.username}) — {self.get_status_display()}'
+
+    class Meta:
+        ordering = ['-yaradildi']
+        verbose_name = 'Usta Təsdiq Müraciəti (Mavi Tik)'
+        verbose_name_plural = 'Usta Təsdiq Müraciətləri (Mavi Tik)'
 
 
 class Favorit(models.Model):

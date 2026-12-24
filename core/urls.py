@@ -45,6 +45,7 @@ urlpatterns = [
     path('elan/<int:pk>/aktivlesdir/', views.elan_aktivlesdir, name='elan_aktivlesdir'),
     path('elan/<int:pk>/klik/<str:nov>/', views.elan_klik_artir, name='elan_klik_artir'),
     path('profil/', views.profil, name='profil'),
+    path('profil/tesdiq/', views.usta_tesdiq_muraciet, name='usta_tesdiq_muraciet'),
     path('profil/foto/', views.profil_foto, name='profil_foto'),
     path('profil/foto/crop/', views.profil_foto_crop, name='profil_foto_crop'),
     path('profil/duzelis/', views.profil_duzelis, name='profil_duzelis'),

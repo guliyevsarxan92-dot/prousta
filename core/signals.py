@@ -218,7 +218,7 @@ def invalidate_public_caches(sender, **kwargs):
         transaction.on_commit(lambda: cache.delete('reklam_bannerleri'))
     if sender == Kategori:
         transaction.on_commit(lambda: cache.delete_many(['nav_kateqoriyalar', 'seo_indexable_kat_ids', 'prousta_llms_txt_v3']))
-    if sender in (Kategori, Problem, Elan):
+    if sender in (Kategori, Problem, Elan, Profil):
         transaction.on_commit(lambda: cache.delete_many(['seo_indexable_kat_ids', 'prousta_llms_txt_v4']))
 
 
