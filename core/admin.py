@@ -1009,8 +1009,8 @@ class ProfilAdmin(ModelAdmin):
         'istifadeci_link',
         'tam_ad',
         'mavi_tik_badge',
-        'ixtisas_sahesi',
-        'tecrube_ili',
+        'ixtisas_qisa',
+        'tecrube_qisa',
         'telefon',
         'sheher',
         'balans_display',
@@ -1035,10 +1035,19 @@ class ProfilAdmin(ModelAdmin):
     def mavi_tik_badge(self, obj):
         if obj.tesdiqlenmis:
             return format_html(
-                '<span style="display:inline-flex;align-items:center;gap:4px;background:#e0f2fe;color:#0284c7;padding:3px 9px;border-radius:999px;font-weight:700;font-size:12px;">✓ Mavi Tik</span>'
+                '<span title="Təsdiqlənmiş Usta" style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#0ea5e9;color:#fff;font-weight:800;font-size:13px;">✓</span>'
             )
-        return format_html('<span style="color:#94a3b8;font-size:12px;">—</span>')
-    mavi_tik_badge.short_description = 'Təsdiq'
+        return format_html('<span style="color:#cbd5e1;font-size:12px;">—</span>')
+    mavi_tik_badge.short_description = '✓'
+
+    def ixtisas_qisa(self, obj):
+        val = obj.ixtisas_sahesi or '—'
+        return (val[:18] + '…') if len(val) > 19 else val
+    ixtisas_qisa.short_description = 'İxtisas'
+
+    def tecrube_qisa(self, obj):
+        return f'{obj.tecrube_ili} il' if obj.tecrube_ili else '—'
+    tecrube_qisa.short_description = 'İl'
 
     @action(description='✓ Seçilmiş profillərə Mavi Tik ver (Təsdiqlənmiş Usta)')
     def mavi_tik_ver_action(self, request, queryset):
