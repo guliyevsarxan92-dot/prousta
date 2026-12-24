@@ -338,6 +338,11 @@ UNFOLD = {
                         "icon": "contacts",
                         "link": reverse_lazy("admin:core_elan_cixaris"),
                     },
+                    {
+                        "title": "Mavi Tik Müraciətləri",
+                        "icon": "verified",
+                        "link": reverse_lazy("admin:core_ustatesdiqmuracieti_changelist"),
+                    },
                 ],
             },
             {
@@ -370,6 +375,11 @@ UNFOLD = {
                         "title": "Google Ads Klikləri (IP Detektor)",
                         "icon": "ads_click",
                         "link": reverse_lazy("admin:core_googlereklamklik_changelist"),
+                    },
+                    {
+                        "title": "Konversiyalar (Zəng / WhatsApp)",
+                        "icon": "call",
+                        "link": reverse_lazy("admin:core_elanklikhadisesi_changelist"),
                     },
                     {
                         "title": "Reklam Bannerləri",
